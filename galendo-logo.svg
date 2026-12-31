@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-labelledby="title desc">
+  <title id="title">GALENDO telescope emblem</title>
+  <desc id="desc">A stylized young stargazer looking through a telescope beneath a crescent moon.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset=".5" stop-color="#f6c65b"/><stop offset="1" stop-color="#d78a2e"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7eaff"/><stop offset="1" stop-color="#4e8cff"/></linearGradient>
+  </defs>
+  <circle cx="88" cy="89" r="76" fill="#0a1530" stroke="#294e8c" stroke-width="2"/>
+  <path d="M45 28a62 62 0 1 0 88 88A70 70 0 0 1 45 28Z" fill="url(#gold)"/>
+  <circle cx="131" cy="37" r="3" fill="#fff4bc"/><path d="M131 25v24M119 37h24" stroke="#fff4bc" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="110" cy="59" r="2" fill="#bceaff"/><circle cx="32" cy="82" r="2" fill="#bceaff"/>
+  <!-- telescope tripod -->
+  <path d="M93 91 78 151M93 91l16 60M93 91v60" fill="none" stroke="#d7e9ff" stroke-width="4" stroke-linecap="round"/>
+  <path d="m65 70 44-17 8 17-44 17Z" fill="url(#blue)" stroke="#d7e9ff" stroke-width="2"/>
+  <path d="m60 68 8-3 8 17-8 3Z" fill="#e8f6ff"/>
+  <!-- child silhouette -->
+  <circle cx="47" cy="81" r="13" fill="#f1f6ff"/>
+  <path d="M35 77c2-12 18-17 26-5-7-3-12 0-16 6Z" fill="#14233f"/>
+  <path d="M37 96c-8 8-10 21-7 34l26 4c5-12 4-25-2-37Z" fill="#d9e9ff"/>
+  <path d="M36 105 22 119l9 6 15-14M52 106l17-15 6 6-17 21" fill="none" stroke="#d9e9ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37 132 22 153M51 133l13 18" fill="none" stroke="#d9e9ff" stroke-width="9" stroke-linecap="round"/>
+  <path d="M20 155h19M58 155h19" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+</svg>
