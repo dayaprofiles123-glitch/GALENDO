@@ -28,6 +28,18 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 @media(max-width:760px){.content{padding-top:27px}.sidebar{background:var(--panel)}.heading-row h1{font-size:29px}.card{border-radius:15px}.topbar{backdrop-filter:blur(14px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+<style>
+.project-action{cursor:pointer;transition:transform .18s,border-color .18s}.project-action:hover,.project-action:focus{transform:translateY(-2px);border-color:var(--blue);outline:none}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}.toolbar .search{flex:1;min-width:180px}.filter-select{max-width:190px}
+.status.done{background:#35c58a1c;color:var(--good)}
+.check-list{display:grid;gap:0}.check-item{display:flex;gap:13px;align-items:flex-start;padding:16px 5px;border-bottom:1px solid var(--line);cursor:pointer}.check-item:last-child{border-bottom:0}.check-item input{width:18px;height:18px;accent-color:var(--blue);margin-top:2px}.check-item b{display:block;font-size:13px}.check-item small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.bar-row{margin:17px 0}.bar-row>div:first-child{display:flex;justify-content:space-between;font-size:12px;margin-bottom:7px}.bar-row span{color:var(--muted)}.bar-track{height:8px;border-radius:20px;background:var(--panel2);overflow:hidden}.bar-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.brief-output{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}.brief-output h3{margin:0 0 10px;font-size:14px}.brief-output pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 inherit;color:var(--text)}
+.toast{position:fixed;bottom:22px;right:22px;z-index:50;max-width:min(420px,calc(100vw - 32px));padding:13px 17px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}
+.detail-backdrop{position:fixed;inset:0;background:#020817aa;display:none;align-items:center;justify-content:center;padding:18px;z-index:25}.detail-backdrop.open{display:flex}.detail-modal{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px;box-shadow:0 30px 90px #0006}.detail-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}.detail-modal p{font-size:13px;line-height:1.7;color:var(--muted)}.detail-modal .actions{margin-top:18px}
+@media(max-width:600px){.toolbar{display:grid}.filter-select{max-width:none}.toast{right:16px;bottom:16px}}
+</style>
 </style>
 </head>
 <body data-theme="dark">
@@ -59,43 +71,161 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 <section class="content" id="content"></section>
 </main>
 </div>
-<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Create a project</h2><button class="icon-btn" id="closeModal" aria-label="Close">×</button></div><p>This prototype stores new project cards only in this browser session. It does not save to a server.</p><form id="projectForm"><div class="field"><label for="projectName">Project title</label><input id="projectName" required maxlength="70" placeholder="e.g. Restaurant Website"></div><div class="field"><label for="projectType">Project type</label><select id="projectType"><option>Website</option><option>Mobile App</option><option>Web App</option><option>Internal Product</option></select></div><div class="field"><label for="projectDesc">Project overview</label><textarea id="projectDesc" rows="3" maxlength="180" placeholder="What will this project do?"></textarea></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Create project</button></div></form></div></div>
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Create a project</h2><button class="icon-btn" id="closeModal" aria-label="Close">×</button></div><p>This prototype stores new project cards only in this browser session. It does not save to a server.</p><form id="projectForm"><div class="field"><label for="projectName">Project title</label><input id="projectName" required maxlength="70" placeholder="e.g. Restaurant Website"></div><div class="field"><label for="projectType">Project type</label><select id="projectType"><option>Website</option><option>Mobile App</option><option>Web App</option><option>Internal Product</option></select></div><div class="field"><label for="projectDesc">Project overview</label><textarea id="projectDesc" rows="3" maxlength="180" placeholder="What will this project do?"></textarea></div><div class="field"><label for="projectStatus">Project status</label><select id="projectStatus"><option>Planning</option><option>In Progress</option><option>On hold</option><option>Completed</option></select></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Create project</button></div></form></div></div>
+<div class="detail-backdrop" id="detailBackdrop"><div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-head"><h2 id="detailTitle">Project details</h2><button class="icon-btn" id="closeDetail" aria-label="Close">×</button></div><div id="detailBody"></div></div></div>
 <script>
-const $=s=>document.querySelector(s);
-const projects=[
- {name:"GALENDO Website",type:"Website",desc:"Parent brand website",status:"Active"},
- {name:"KITAB-GHAR",type:"Web App",desc:"Digital book platform concept",status:"In progress"},
- {name:"Development Hub",type:"Internal Product",desc:"Internal project workspace",status:"Planning"}
+'use strict';
+const $ = (s, root=document) => root.querySelector(s);
+const STORE = 'galendoHubPrototype_v2';
+const seedProjects = [
+ {id:'p1',name:'GALENDO Website',type:'Website',desc:'Parent brand website and digital presence.',status:'In Progress',priority:'High',createdAt:'2027-01-01'},
+ {id:'p2',name:'KITAB-GHAR',type:'Web App',desc:'Digital reading platform concept.',status:'Planning',priority:'High',createdAt:'2027-01-01'},
+ {id:'p3',name:'Development Hub',type:'Internal Product',desc:'Private workspace for GALENDO development projects.',status:'Planning',priority:'Medium',createdAt:'2027-01-01'}
 ];
-const pageNames={dashboard:"Dashboard",assistant:"AI Assistant",websites:"Website Projects",apps:"App Projects",products:"Product Lab",files:"Assets & Code",testing:"Quality Lab",clients:"Client Workspace",analytics:"Insights",settings:"Preferences"};
-let current="dashboard";
-function statusClass(s){return s==="Planning"||s==="Planned"?"status plan":"status"}
-function projectCard(p){return '<div class="project"><div class="project-icon">'+(p.type==="Mobile App"?"▣":p.type==="Website"?"◎":"◇")+'</div><div class="project-info"><b>'+esc(p.name)+'</b><small>'+esc(p.type)+' · '+esc(p.desc||"No description")+'</small></div><span class="'+statusClass(p.status)+'">'+esc(p.status)+'</span></div>'}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function header(kicker,title,sub,action=''){return '<div class="heading-row"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div><div class="actions">'+action+'</div></div>'}
-function dashboard(){return header("OVERVIEW","Welcome to your workspace","Your central space to plan, create and manage every GALENDO project.",'<button class="primary" id="newProjectBtn">＋ New Project</button>')+
-'<div class="notice"><b>Prototype mode:</b> This is a front-end preview. Admin authentication, database storage and live AI connections have not been configured.</div>'+
-'<div class="grid stats">'+[['Total Projects',String(projects.length),'▤','Across all workstreams'],['In Progress','2','◉','Currently moving forward'],['Completed','0','✓','Ready for hand-off'],['In Planning','1','◷','Being shaped']].map(x=>'<div class="card"><div class="stat-top"><span>'+x[0]+'</span><span class="stat-icon">'+x[2]+'</span></div><div class="stat-value">'+x[1]+'</div><div class="stat-foot">'+x[3]+'</div></div>').join('')+'</div>'+
-'<div class="grid two-col"><div class="card"><div class="card-head"><h2>Project Portfolio</h2><button class="text-link" data-go="websites">View all</button></div><div class="project-list">'+projects.slice(0,4).map(projectCard).join('')+'</div></div><div class="card"><div class="card-head"><h2>Workspace Timeline</h2><span class="tag">Preview data</span></div><div class="activity"><div class="activity-item"><span class="dot"></span><div><b>Development Hub interface prepared</b><small>Today · Planning</small></div></div><div class="activity-item"><span class="dot"></span><div><b>Workspace structure mapped</b><small>Today · Planning</small></div></div><div class="activity-item"><span class="dot"></span><div><b>GALENDO website listed</b><small>Sample project record</small></div></div></div></div></div>'+
-'<div class="grid quick-grid"><button class="quick" data-go="assistant"><span class="qicon">✦</span><b>Explore AI Studio</b><small>Shape ideas into project briefs</small></button><button class="quick" data-go="websites"><span class="qicon">◎</span><b>Website Projects</b><small>Organize websites and web apps</small></button><button class="quick" data-go="apps"><span class="qicon">▣</span><b>App Projects</b><small>Track app development</small></button></div>'}
-function listPage(type){let list=projects.filter(p=>type==="websites"?p.type==="Website":type==="apps"?(p.type==="Mobile App"||p.type==="Web App"):true);return header(type==="websites"?"WEB DEVELOPMENT":"APP DEVELOPMENT",pageNames[type],"Keep requirements, ownership and progress clear in one place.",'<button class="primary" id="newProjectBtn">＋ New Project</button>')+'<div class="card"><div class="card-head"><h2>'+pageNames[type]+'</h2><input class="search" id="projectSearch" placeholder="Search projects…"></div><div class="project-list" id="projectList">'+(list.length?list.map(projectCard).join(''):'<div class="empty">Nothing here yet. Create a project to start building your portfolio.</div>')+'</div></div>'}
-function generic(title,kicker,desc,body){return header(kicker,title,desc)+body}
-function render(){const c=$("#content");$("#crumb").textContent=pageNames[current];document.querySelectorAll("#nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===current));$("#sidebar").classList.remove("open");
-if(current==="dashboard")c.innerHTML=dashboard();
-else if(current==="websites"||current==="apps")c.innerHTML=listPage(current);
-else if(current==="assistant")c.innerHTML=generic("AI Development Assistant","AI WORKSPACE","Plan builds, refine requirements and prepare tasks for a future AI connection.",'<div class="notice"><b>Not connected yet:</b> This screen is a UI placeholder. No AI model is connected and messages are not sent to an AI service.</div><div class="card"><div class="chatbox" id="chatbox"><div class="chat-msg">Welcome to GALENDO HUB. I can become your development assistant once a secure AI provider is connected.</div><div class="chat-msg">For now, use this area to plan what your future assistant should do: project planning, UI ideas, code generation, debugging and test reports.</div></div><div class="chat-compose"><input class="search" id="chatInput" placeholder="Write a planning note…"><button class="primary" id="chatSend">Add note</button></div></div>');
-else if(current==="products")c.innerHTML=generic("Own Products","PRODUCT STUDIO","Track GALENDO products that are being planned or developed.",'<div class="grid page-grid">'+[['GALENDO CODE','Code hosting and collaboration platform','Planned','⌘'],['GALENDO BUILDER','No-code website builder','Planned','▧'],['GALENDO CLOUD','Cloud file and project storage','Planned','☁'],['GALENDO WORKSPACE','Team and project collaboration','Planned','▦']].map(p=>'<div class="card"><div class="stat-top"><span class="tag">GALENDO PRODUCT</span><span class="stat-icon">'+p[3]+'</span></div><h2 style="font-size:16px;margin:16px 0 4px">'+p[0]+'</h2><p class="sub">'+p[1]+'</p><p><span class="status plan">'+p[2]+'</span></p></div>').join('')+'</div>');
-else if(current==="files")c.innerHTML=generic("Files & Code","PROJECT RESOURCES","Keep project repositories, files and documentation organized.",'<div class="notice">GitHub integration is not connected to this prototype. Do not store passwords, API keys or private client files here.</div><div class="card"><div class="empty">No code repositories are connected yet.<br><br><button class="secondary" id="githubInfo">GitHub connection — planned</button></div></div>');
-else if(current==="testing")c.innerHTML=generic("Testing Center","QUALITY ASSURANCE","Review test plans and project readiness.",'<div class="grid page-grid">'+[['Responsive checks','Desktop, tablet and mobile layouts'],['Functional checks','Links, buttons, forms and navigation'],['Accessibility','Keyboard navigation, labels and contrast'],['Security review','Authentication, permissions and data handling']].map(x=>'<div class="card"><div class="stat-icon">✓</div><h2 style="font-size:15px">'+x[0]+'</h2><p class="sub">'+x[1]+'</p><span class="status plan">Awaiting setup</span></div>').join('')+'</div>');
-else if(current==="clients")c.innerHTML=generic("Clients","RELATIONSHIP MANAGEMENT","Keep approved client briefs and project communication organized.",'<div class="notice">Client records are not stored in this prototype. Since this workspace is not secured yet, do not enter real personal or business information.</div><div class="card"><div class="empty">No client workspaces have been added yet.</div></div>');
-else if(current==="analytics")c.innerHTML=generic("Analytics","INSIGHTS","A future overview of delivery, quality and project activity.",'<div class="grid stats">'+[['Projects','—'],['On-time delivery','—'],['Open issues','—'],['Build success','—']].map(x=>'<div class="card"><div class="stat-top">'+x[0]+'</div><div class="stat-value">'+x[1]+'</div><div class="stat-foot">Analytics connection planned</div></div>').join('')+'</div>');
-else if(current==="settings")c.innerHTML=generic("Settings","PREFERENCES","Manage appearance and future workspace security options.",'<div class="card"><h2 style="font-size:15px">Appearance</h2><p class="sub">Choose the theme for this preview.</p><div class="actions" style="margin-top:15px"><button class="secondary" id="lightBtn">☀ Light Mode</button><button class="secondary" id="darkBtn">☾ Dark Mode</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2 style="font-size:15px">Security setup</h2><p class="sub">Real admin login, two-factor authentication, database permissions and secure session handling must be implemented before private use.</p><span class="status plan">Setup required</span></div>');
-bindPage();}
-function bindPage(){const n=$("#newProjectBtn");if(n)n.onclick=openModal;document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));const s=$("#projectSearch");if(s)s.oninput=()=>{const q=s.value.toLowerCase();const arr=projects.filter(p=>(current==="websites"?p.type==="Website":p.type==="Mobile App"||p.type==="Web App")&&JSON.stringify(p).toLowerCase().includes(q));$("#projectList").innerHTML=arr.length?arr.map(projectCard).join(""):'<div class="empty">No projects match that search.</div>'};const send=$("#chatSend");if(send)send.onclick=()=>{const inp=$("#chatInput");if(inp.value.trim()){const m=document.createElement("div");m.className="chat-msg user";m.textContent=inp.value.trim();$("#chatbox").append(m);inp.value="";}};const light=$("#lightBtn");if(light)light.onclick=()=>setTheme("light");const dark=$("#darkBtn");if(dark)dark.onclick=()=>setTheme("dark");const gh=$("#githubInfo");if(gh)gh.onclick=()=>alert("GitHub integration is planned for a later phase.");}
-function go(p){current=p;render()}function setTheme(t){document.body.dataset.theme=t;$("#themeToggle").textContent=t==="dark"?"☀":"☾"}
-$("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});$("#themeToggle").onclick=()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark");$("#menuToggle").onclick=()=>$("#sidebar").classList.toggle("open");
-function openModal(){$("#modalBackdrop").classList.add("open");$("#projectName").focus()}function closeModal(){$("#modalBackdrop").classList.remove("open")}$("#closeModal").onclick=closeModal;$("#cancelModal").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};
-$("#projectForm").onsubmit=e=>{e.preventDefault();projects.unshift({name:$("#projectName").value.trim(),type:$("#projectType").value,desc:$("#projectDesc").value.trim(),status:"Planning"});closeModal();e.target.reset();render();};
+const pageNames = {dashboard:'Overview',assistant:'AI Studio',websites:'Web Projects',apps:'App Projects',products:'Product Lab',files:'Assets & Code',testing:'Quality Lab',clients:'Client Workspace',analytics:'Insights',settings:'Preferences'};
+let state = loadState();
+let current = 'dashboard';
+let editingId = null;
+function loadState(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(STORE)||'null');
+  if(saved && Array.isArray(saved.projects)) return {projects:saved.projects,activities:Array.isArray(saved.activities)?saved.activities:[],checks:saved.checks||{},theme:saved.theme||'dark'};
+ }catch(e){}
+ return {projects:seedProjects,activities:[{text:'GALENDO Development Hub prototype initialized',when:new Date().toISOString()}],checks:{},theme:'dark'};
+}
+function persist(){
+ try{localStorage.setItem(STORE,JSON.stringify(state));}
+ catch(e){toast('Browser storage is unavailable. Changes may not persist after closing this page.');}
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(message){
+ let el=$('#toast'); if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.append(el);}
+ el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+function logActivity(text){state.activities.unshift({text,when:new Date().toISOString()});state.activities=state.activities.slice(0,30);persist();}
+function formatDate(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(value));}catch(e){return value||'—';}}
+function relativeDate(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Recently';return d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});}
+function statusClass(s){return ['Planning','On hold'].includes(s)?'status plan':s==='Completed'?'status done':'status';}
+function projectIcon(type){return type==='Mobile App'?'▣':type==='Website'?'◎':type==='Web App'?'⌘':'◇';}
+function projectCard(p){
+ return '<article class="project project-action" data-project="'+esc(p.id)+'" tabindex="0" role="button" aria-label="Open '+esc(p.name)+'"><div class="project-icon">'+projectIcon(p.type)+'</div><div class="project-info"><b>'+esc(p.name)+'</b><small>'+esc(p.type)+' · '+esc(p.desc||'No overview added')+'</small></div><span class="'+statusClass(p.status)+'">'+esc(p.status)+'</span></article>';
+}
+function header(kicker,title,sub,action=''){
+ return '<div class="heading-row"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div><div class="actions">'+action+'</div></div>';
+}
+function statCard(label,value,icon,foot){return '<div class="card"><div class="stat-top"><span>'+label+'</span><span class="stat-icon">'+icon+'</span></div><div class="stat-value">'+value+'</div><div class="stat-foot">'+foot+'</div></div>';}
+function dashboard(){
+ const total=state.projects.length,active=state.projects.filter(p=>p.status==='In Progress').length,done=state.projects.filter(p=>p.status==='Completed').length,planning=state.projects.filter(p=>p.status==='Planning').length;
+ const recent=state.activities.slice(0,5);
+ return header('YOUR COMMAND CENTER','Build something remarkable.','Plan, organize and move every GALENDO project forward.','<button class="primary" id="newProjectBtn">＋ New Project</button>')+
+ '<div class="notice"><b>Prototype workspace:</b> Project data is saved in this browser only. Secure accounts, shared database storage and live AI are not connected yet.</div>'+
+ '<div class="grid stats">'+statCard('Total Projects',total,'▤','Across all workstreams')+statCard('In Progress',active,'◉','Currently moving forward')+statCard('Completed',done,'✓','Marked as complete')+statCard('In Planning',planning,'◷','Being shaped')+'</div>'+
+ '<div class="grid two-col"><div class="card"><div class="card-head"><h2>Project Portfolio</h2><button class="text-link" data-go="websites">Browse projects →</button></div><div class="project-list">'+(state.projects.length?state.projects.slice(0,6).map(projectCard).join(''):'<div class="empty">No projects yet. Create your first project to get started.</div>')+'</div></div><div class="card"><div class="card-head"><h2>Workspace Timeline</h2><span class="tag">Recent activity</span></div><div class="activity">'+(recent.length?recent.map(a=>'<div class="activity-item"><span class="dot"></span><div><b>'+esc(a.text)+'</b><small>'+relativeDate(a.when)+'</small></div></div>').join(''):'<p class="sub">Your project activity will appear here.</p>')+'</div></div></div>'+
+ '<div class="grid quick-grid"><button class="quick" data-go="assistant"><span class="qicon">✦</span><b>Open AI Studio</b><small>Prepare a development brief</small></button><button class="quick" data-go="websites"><span class="qicon">◎</span><b>Web Projects</b><small>Review websites and web apps</small></button><button class="quick" data-go="testing"><span class="qicon">✓</span><b>Quality Lab</b><small>Run your project checklist</small></button></div>';
+}
+function projectListPage(kind){
+ const list=state.projects.filter(p=>kind==='websites'?p.type==='Website':kind==='apps'?['Mobile App','Web App'].includes(p.type):true);
+ return header(kind==='websites'?'WEB DEVELOPMENT':'APP DEVELOPMENT',pageNames[kind], 'Search, review and update the status of your projects.','<button class="primary" id="newProjectBtn">＋ New Project</button>')+
+ '<div class="card"><div class="card-head"><h2>'+pageNames[kind]+'</h2><span class="tag">'+list.length+' projects</span></div><div class="toolbar"><input class="search" id="projectSearch" placeholder="Search by name or description…" aria-label="Search projects"><select class="search filter-select" id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>Planning</option><option>In Progress</option><option>On hold</option><option>Completed</option></select></div><div class="project-list" id="projectList">'+(list.length?list.map(projectCard).join(''):'<div class="empty">No projects in this category yet.</div>')+'</div></div>';
+}
+function generic(title,kicker,desc,body){return header(kicker,title,desc)+body;}
+const productData=[
+ ['GALENDO CODE','Code hosting and collaboration platform','Planned','⌘'],
+ ['GALENDO BUILDER','No-code website builder','Planned','▧'],
+ ['GALENDO CLOUD','Cloud file and project storage','Planned','☁'],
+ ['GALENDO WORKSPACE','Team and project collaboration','Planned','▦']
+];
+const testItems=[
+ ['responsive','Responsive layout','Check desktop, tablet and mobile layouts.'],
+ ['navigation','Navigation and links','Verify every menu item, button and route.'],
+ ['forms','Forms and validation','Test required fields, error states and success feedback.'],
+ ['accessibility','Accessibility','Check keyboard use, labels, focus and contrast.'],
+ ['performance','Performance','Review loading speed and large assets.'],
+ ['security','Security review','Review authentication, permissions and data handling.']
+];
+function render(){
+ $('#crumb').textContent=pageNames[current];
+ document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===current));
+ $('#sidebar').classList.remove('open');
+ const c=$('#content');
+ if(current==='dashboard')c.innerHTML=dashboard();
+ else if(current==='websites'||current==='apps')c.innerHTML=projectListPage(current);
+ else if(current==='assistant')c.innerHTML=generic('AI Development Studio','IDEA TO BUILD','Prepare a clear project brief for a future connected AI development assistant.',
+ '<div class="notice"><b>AI is not connected.</b> This workspace does not send prompts to an AI model. You can use this form to draft and copy a project brief safely.</div><div class="card"><div class="field"><label for="briefGoal">What do you want to build?</label><textarea id="briefGoal" rows="3" placeholder="Describe the website, app or feature idea…"></textarea></div><div class="field"><label for="briefAudience">Who will use it?</label><input id="briefAudience" placeholder="Example: readers, students, small businesses"></div><div class="field"><label for="briefFeatures">Important features</label><textarea id="briefFeatures" rows="3" placeholder="List the main features…"></textarea></div><div class="actions"><button class="primary" id="makeBrief">Create project brief</button><button class="secondary" id="clearBrief">Clear</button></div><div id="briefOutput" class="brief-output hidden"></div></div>');
+ else if(current==='products')c.innerHTML=generic('Product Lab','GALENDO PRODUCT STUDIO','Track GALENDO products that are planned for future development.','<div class="grid page-grid">'+productData.map(p=>'<div class="card"><div class="stat-top"><span class="tag">FUTURE PRODUCT</span><span class="stat-icon">'+p[3]+'</span></div><h2 style="font-size:16px;margin:16px 0 4px">'+p[0]+'</h2><p class="sub">'+p[1]+'</p><p><span class="status plan">'+p[2]+'</span></p></div>').join('')+'</div>');
+ else if(current==='files')c.innerHTML=generic('Assets & Code','PROJECT RESOURCES','Keep your future repositories and development resources organized.','<div class="notice">GitHub connection is not enabled inside this app yet. Never paste passwords, API keys or private client information into this prototype.</div><div class="card"><div class="empty"><div class="stat-icon" style="margin:0 auto 12px">⌘</div><b>No repositories connected</b><p>GitHub integration can be added after secure authorization is designed.</p><button class="secondary" id="exportProjects">Export project data (JSON)</button></div></div>');
+ else if(current==='testing')c.innerHTML=generic('Quality Lab','QUALITY ASSURANCE','Track manual checks before any project is shared or launched.','<div class="notice">This is a manual checklist, not an automated security or software test. Mark an item only after you have checked it.</div><div class="card"><div class="card-head"><h2>Release readiness checklist</h2><span class="tag" id="checkProgress">0 / '+testItems.length+' complete</span></div><div class="check-list">'+testItems.map(([id,name,desc])=>'<label class="check-item"><input type="checkbox" data-check="'+id+'" '+(state.checks[id]?'checked':'')+'><span><b>'+name+'</b><small>'+desc+'</small></span></label>').join('')+'</div></div>');
+ else if(current==='clients')c.innerHTML=generic('Client Workspace','CLIENT OPERATIONS','Plan a safe structure for future client projects.','<div class="notice"><b>Privacy reminder:</b> This prototype has no secure sign-in or database. Do not add real client names, phone numbers, addresses, contracts or confidential files here.</div><div class="card"><div class="empty"><div class="stat-icon" style="margin:0 auto 12px">♙</div><b>Client management is not connected</b><p>A secure client area needs authenticated accounts, access controls and protected storage.</p></div></div>');
+ else if(current==='analytics')c.innerHTML=generic('Insights','WORKSPACE ANALYTICS','A live summary based on the project records saved in this browser.','<div class="grid stats">'+statCard('Total projects',state.projects.length,'▤','Current browser data')+statCard('In progress',state.projects.filter(p=>p.status==='In Progress').length,'◉','Active work')+statCard('Completed',state.projects.filter(p=>p.status==='Completed').length,'✓','Completed records')+statCard('Planning',state.projects.filter(p=>p.status==='Planning').length,'◷','Planned records')+'</div><div class="card"><div class="card-head"><h2>Project status breakdown</h2><span class="tag">Live local data</span></div>'+['Planning','In Progress','On hold','Completed'].map(s=>{let n=state.projects.filter(p=>p.status===s).length;let pct=state.projects.length?Math.round(n/state.projects.length*100):0;return '<div class="bar-row"><div><b>'+s+'</b><span>'+n+'</span></div><div class="bar-track"><i style="width:'+pct+'%"></i></div></div>';}).join('')+'</div>');
+ else if(current==='settings')c.innerHTML=generic('Preferences','WORKSPACE CONFIGURATION','Adjust this preview and manage its locally stored sample data.','<div class="card"><h2 style="font-size:15px">Appearance</h2><p class="sub">Choose your preferred workspace theme.</p><div class="actions" style="margin-top:15px"><button class="secondary" id="lightBtn">☀ Light Mode</button><button class="secondary" id="darkBtn">☾ Dark Mode</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2 style="font-size:15px">Local data</h2><p class="sub">Projects and checklist progress are stored only in this browser on this device.</p><div class="actions" style="margin-top:14px"><button class="secondary" id="exportProjects">Export project data</button><button class="secondary" id="resetDemo">Reset sample data</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2 style="font-size:15px">Security status</h2><p class="sub">Admin login, two-factor authentication, cloud database and secure sessions are not implemented. Do not use this preview for confidential work.</p><span class="status plan">Security setup required</span></div>');
+ bindPage();
+}
+function bindPage(){
+ const add=$('#newProjectBtn');if(add)add.onclick=()=>openProjectModal();
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+ document.querySelectorAll('.project-action').forEach(el=>{el.onclick=()=>showProject(el.dataset.project);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showProject(el.dataset.project);}};});
+ const search=$('#projectSearch'),filter=$('#statusFilter');
+ const updateList=()=>{const q=(search?.value||'').toLowerCase(),st=filter?.value||'';let arr=state.projects.filter(p=>(current==='websites'?p.type==='Website':['Mobile App','Web App'].includes(p.type))&&(!st||p.status===st)&&[p.name,p.desc,p.type].join(' ').toLowerCase().includes(q));$('#projectList').innerHTML=arr.length?arr.map(projectCard).join(''):'<div class="empty">No matching projects. Try another search or filter.</div>';bindProjectCards();};
+ if(search)search.oninput=updateList;if(filter)filter.onchange=updateList;
+ const brief=$('#makeBrief');if(brief)brief.onclick=makeBrief;
+ const clear=$('#clearBrief');if(clear)clear.onclick=()=>{['briefGoal','briefAudience','briefFeatures'].forEach(id=>$('#'+id).value='');$('#briefOutput').classList.add('hidden');};
+ const light=$('#lightBtn');if(light)light.onclick=()=>setTheme('light');
+ const dark=$('#darkBtn');if(dark)dark.onclick=()=>setTheme('dark');
+ const exp=$('#exportProjects');if(exp)exp.onclick=exportData;
+ const reset=$('#resetDemo');if(reset)reset.onclick=resetData;
+ document.querySelectorAll('[data-check]').forEach(box=>box.onchange=()=>{state.checks[box.dataset.check]=box.checked;persist();const count=testItems.filter(x=>state.checks[x[0]]).length;$('#checkProgress').textContent=count+' / '+testItems.length+' complete';});
+}
+function bindProjectCards(){document.querySelectorAll('.project-action').forEach(el=>{el.onclick=()=>showProject(el.dataset.project);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showProject(el.dataset.project);}};});}
+function go(p){current=p;render();}
+function setTheme(t){state.theme=t;document.body.dataset.theme=t;$('#themeToggle').textContent=t==='dark'?'☀':'☾';persist();}
+function openProjectModal(project=null){
+ editingId=project?.id||null;
+ $('#modalTitle').textContent=project?'Edit project':'Create a project';
+ $('#projectName').value=project?.name||'';
+ $('#projectType').value=project?.type||'Website';
+ $('#projectDesc').value=project?.desc||'';
+ const status=$('#projectStatus');status.value=project?.status||'Planning';
+ $('#modalBackdrop').classList.add('open');$('#projectName').focus();
+}
+function closeModal(){$('#modalBackdrop').classList.remove('open');editingId=null;}
+function showProject(id){
+ const p=state.projects.find(x=>x.id===id);if(!p)return;
+ $('#detailTitle').textContent=p.name;
+ $('#detailBody').innerHTML='<div class="detail-meta"><span class="tag">'+esc(p.type)+'</span><span class="'+statusClass(p.status)+'">'+esc(p.status)+'</span><span class="tag">'+esc(p.priority||'Normal')+' priority</span></div><p>'+esc(p.desc||'No project overview added.')+'</p><p class="sub">Created: '+formatDate(p.createdAt)+'</p><div class="actions"><button class="primary" id="editThisProject">Edit project</button><button class="secondary" id="deleteThisProject">Delete project</button></div>';
+ $('#detailBackdrop').classList.add('open');
+ $('#editThisProject').onclick=()=>{$('#detailBackdrop').classList.remove('open');openProjectModal(p);};
+ $('#deleteThisProject').onclick=()=>{if(confirm('Delete “'+p.name+'” from this browser prototype?')){state.projects=state.projects.filter(x=>x.id!==id);logActivity('Project deleted: '+p.name);$('#detailBackdrop').classList.remove('open');render();toast('Project deleted from this browser.');}};
+}
+function makeBrief(){
+ const goal=$('#briefGoal').value.trim(),audience=$('#briefAudience').value.trim(),features=$('#briefFeatures').value.trim();
+ if(!goal){toast('Please describe the project idea first.');$('#briefGoal').focus();return;}
+ const text='PROJECT BRIEF\n\nGoal: '+goal+'\n\nTarget users: '+(audience||'To be decided')+'\n\nKey features: '+(features||'To be defined')+'\n\nNext steps: confirm scope, create a design, build a prototype, test accessibility and security, then review before launch.';
+ const out=$('#briefOutput');out.classList.remove('hidden');out.innerHTML='<h3>Draft project brief</h3><pre>'+esc(text)+'</pre><button class="secondary" id="copyBrief">Copy brief</button>';
+ $('#copyBrief').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Project brief copied.');}catch(e){toast('Clipboard access unavailable. Select and copy the brief text.');}};
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),projects:state.projects,checks:state.checks,activities:state.activities},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='galendo-hub-project-data.json';a.click();URL.revokeObjectURL(url);toast('Project data export prepared.');
+}
+function resetData(){if(!confirm('Reset this browser prototype to its original sample projects? Your locally added projects and checklist progress will be cleared.'))return;state={projects:seedProjects.map(p=>({...p})),activities:[{text:'Sample workspace data restored',when:new Date().toISOString()}],checks:{},theme:state.theme};persist();render();toast('Sample data restored.');}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)go(b.dataset.page);});
+$('#themeToggle').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
+$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');
+$('#closeModal').onclick=closeModal;$('#cancelModal').onclick=closeModal;
+$('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal();};
+$('#projectForm').onsubmit=e=>{
+ e.preventDefault();
+ const data={name:$('#projectName').value.trim(),type:$('#projectType').value,desc:$('#projectDesc').value.trim(),status:$('#projectStatus')?.value||'Planning'};
+ if(!data.name){toast('A project title is required.');return;}
+ if(editingId){const p=state.projects.find(x=>x.id===editingId);if(p)Object.assign(p,data);logActivity('Project updated: '+data.name);}
+ else{state.projects.unshift({id:'p'+Date.now(),...data,priority:'Medium',createdAt:new Date().toISOString()});logActivity('Project created: '+data.name);}
+ persist();closeModal();e.target.reset();render();toast(editingId?'Project updated.':'Project created.');
+};
+$('#closeDetail').onclick=()=>$('#detailBackdrop').classList.remove('open');
+$('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBackdrop').classList.remove('open');};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#detailBackdrop').classList.remove('open');$('#sidebar').classList.remove('open');}});
+document.body.dataset.theme=state.theme;
+$('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
 render();
 </script>
 </body>
