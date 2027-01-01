@@ -91,7 +91,7 @@ function loadState(){
   const saved=JSON.parse(localStorage.getItem(STORE)||'null');
   if(saved && Array.isArray(saved.projects)) return {projects:saved.projects,activities:Array.isArray(saved.activities)?saved.activities:[],checks:saved.checks||{},theme:saved.theme||'dark'};
  }catch(e){}
- return {projects:seedProjects,activities:[{text:'GALENDO Development Hub prototype initialized',when:new Date().toISOString()}],checks:{},theme:'dark'};
+ return {projects:seedProjects.map(p=>({...p})),activities:[{text:'GALENDO Development Hub prototype initialized',when:new Date().toISOString()}],checks:{},theme:'dark'};
 }
 function persist(){
  try{localStorage.setItem(STORE,JSON.stringify(state));}
@@ -217,9 +217,10 @@ $('#projectForm').onsubmit=e=>{
  e.preventDefault();
  const data={name:$('#projectName').value.trim(),type:$('#projectType').value,desc:$('#projectDesc').value.trim(),status:$('#projectStatus')?.value||'Planning'};
  if(!data.name){toast('A project title is required.');return;}
- if(editingId){const p=state.projects.find(x=>x.id===editingId);if(p)Object.assign(p,data);logActivity('Project updated: '+data.name);}
+ const wasEditing=Boolean(editingId);
+ if(wasEditing){const p=state.projects.find(x=>x.id===editingId);if(p)Object.assign(p,data);logActivity('Project updated: '+data.name);}
  else{state.projects.unshift({id:'p'+Date.now(),...data,priority:'Medium',createdAt:new Date().toISOString()});logActivity('Project created: '+data.name);}
- persist();closeModal();e.target.reset();render();toast(editingId?'Project updated.':'Project created.');
+ persist();closeModal();e.target.reset();render();toast(wasEditing?'Project updated.':'Project created.');
 };
 $('#closeDetail').onclick=()=>$('#detailBackdrop').classList.remove('open');
 $('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBackdrop').classList.remove('open');};
