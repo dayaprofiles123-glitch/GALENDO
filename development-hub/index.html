@@ -39,6 +39,24 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 .toast{position:fixed;bottom:22px;right:22px;z-index:50;max-width:min(420px,calc(100vw - 32px));padding:13px 17px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}
 .detail-backdrop{position:fixed;inset:0;background:#020817aa;display:none;align-items:center;justify-content:center;padding:18px;z-index:25}.detail-backdrop.open{display:flex}.detail-modal{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px;box-shadow:0 30px 90px #0006}.detail-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}.detail-modal p{font-size:13px;line-height:1.7;color:var(--muted)}.detail-modal .actions{margin-top:18px}
 @media(max-width:600px){.toolbar{display:grid}.filter-select{max-width:none}.toast{right:16px;bottom:16px}}
+
+/* Roadmap workspace */
+.roadmap-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.roadmap-phase{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:17px;margin:12px 0}
+.roadmap-phase-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.roadmap-phase h3{font-size:14px;margin:0 0 5px}
+.roadmap-phase p{font-size:11px;color:var(--muted);margin:0;line-height:1.55}
+.roadmap-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+.roadmap-item{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:10px;background:var(--panel2);font-size:11px;line-height:1.4}
+.roadmap-item input{margin:2px 0 0;accent-color:var(--blue);flex:none}
+.roadmap-item span{flex:1}
+.roadmap-item small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.roadmap-filter{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+.roadmap-filter input,.roadmap-filter select{max-width:260px;min-width:180px}
+.roadmap-progress{height:7px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:12px}
+.roadmap-progress i{height:100%;display:block;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+@media(max-width:760px){.roadmap-summary{grid-template-columns:1fr}.roadmap-items{grid-template-columns:1fr}}
+
 </style>
 </style>
 </head>
@@ -49,6 +67,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <div class="nav-label">YOUR WORKSPACE</div>
   <nav class="nav" id="nav">
     <button class="active" data-page="dashboard"><span class="ico">▦</span>Overview</button>
+    <button data-page="roadmap"><span class="ico">⌘</span>Development Roadmap</button>
     <button data-page="assistant"><span class="ico">✦</span>AI Studio</button>
     <button data-page="websites"><span class="ico">◎</span>Web Projects</button>
     <button data-page="apps"><span class="ico">▣</span>App Projects</button>
@@ -82,16 +101,16 @@ const seedProjects = [
  {id:'p2',name:'KITAB-GHAR',type:'Web App',desc:'Digital reading platform concept.',status:'Planning',priority:'High',createdAt:'2027-01-01'},
  {id:'p3',name:'Development Hub',type:'Internal Product',desc:'Private workspace for GALENDO development projects.',status:'Planning',priority:'Medium',createdAt:'2027-01-01'}
 ];
-const pageNames = {dashboard:'Overview',assistant:'AI Studio',websites:'Web Projects',apps:'App Projects',products:'Product Lab',files:'Assets & Code',testing:'Quality Lab',clients:'Client Workspace',analytics:'Insights',settings:'Preferences'};
+const pageNames = {roadmap:'Development Roadmap',dashboard:'Overview',assistant:'AI Studio',websites:'Web Projects',apps:'App Projects',products:'Product Lab',files:'Assets & Code',testing:'Quality Lab',clients:'Client Workspace',analytics:'Insights',settings:'Preferences'};
 let state = loadState();
 let current = 'dashboard';
 let editingId = null;
 function loadState(){
  try{
   const saved=JSON.parse(localStorage.getItem(STORE)||'null');
-  if(saved && Array.isArray(saved.projects)) return {projects:saved.projects,activities:Array.isArray(saved.activities)?saved.activities:[],checks:saved.checks||{},theme:saved.theme||'dark'};
+  if(saved && Array.isArray(saved.projects)) return {projects:saved.projects,activities:Array.isArray(saved.activities)?saved.activities:[],checks:saved.checks||{},roadmapDone:saved.roadmapDone||{},theme:saved.theme||'dark'};
  }catch(e){}
- return {projects:seedProjects.map(p=>({...p})),activities:[{text:'GALENDO Development Hub prototype initialized',when:new Date().toISOString()}],checks:{},theme:'dark'};
+ return {projects:seedProjects.map(p=>({...p})),activities:[{text:'GALENDO Development Hub prototype initialized',when:new Date().toISOString()}],checks:{},roadmapDone:{},theme:'dark'};
 }
 function persist(){
  try{localStorage.setItem(STORE,JSON.stringify(state));}
@@ -143,12 +162,41 @@ const testItems=[
  ['performance','Performance','Review loading speed and large assets.'],
  ['security','Security review','Review authentication, permissions and data handling.']
 ];
+
+const roadmapPhases = [
+ {name:'UI/UX & Branding',desc:'Complete the visual system and responsive experience.',items:['GALENDO Hub logo and brand system','Navy blue and electric blue visual theme','Light and dark modes','Dashboard and navigation design','Professional UI across all pages','Typography and content polish','Responsive desktop, tablet and mobile layouts','Animations and transitions','Notifications and toast feedback']},
+ {name:'Secure Admin System',desc:'Private access, identity and account protection.',items:['Admin login','Secure authentication','Forgot password flow','Password reset','Two-factor authentication (2FA)','Admin profile','Session management and expiry','Logout system','Admin activity log','Role and permission management']},
+ {name:'Main Dashboard',desc:'A reliable overview of development work.',items:['Total project metrics','Active project metrics','Completed project metrics','Planning project metrics','Recent activity feed','Project progress charts','Upcoming deadlines','Pending tasks','Quick actions','AI-generated insights (after AI connection)']},
+ {name:'AI Development Studio',desc:'AI-assisted planning and development workflows.',items:['Project brief generator','DITTO.AI integration','AI project manager','AI UI/UX designer','AI developer assistant','AI code reviewer','AI testing assistant','AI security assistant','AI bug-fixing assistant','AI documentation generator']},
+ {name:'Website Projects',desc:'Manage client and internal website work.',items:['Website project management','Create website projects','Edit website projects','Delete website projects','Search and filter projects','Website requirements manager','Website design manager','Page and content management','Development progress tracking','Website preview','Deployment management']},
+ {name:'App Projects',desc:'Manage Android, iOS and web applications.',items:['Android app management','iOS app management','Web app management','App requirements','App UI/UX design','App development tracking','App testing','App release management']},
+ {name:'GALENDO Own Products',desc:'Track GALENDO’s planned digital products.',items:['GALENDO CODE','GALENDO BUILDER','GALENDO CLOUD','GALENDO WORKSPACE','KITAB-GHAR','MISSION TREE','DITTO.AI','ASCEND']},
+ {name:'Files & Code Management',desc:'Organize project assets, repositories and versions.',items:['GitHub connection','Repository management','File manager','Code viewer','Code editor','Version history','Backup system','File upload and download','Project documentation']},
+ {name:'Quality & Testing Center',desc:'Track quality checks before releases.',items:['Manual testing checklist','Automated testing','Bug tracking','Error reports','Performance testing','Responsive testing','Security testing','Test reports','Final approval workflow']},
+ {name:'Client Management',desc:'Manage client work with privacy and access controls.',items:['Client profiles','Client projects','Client requirements','Project proposals','Project deadlines','Project delivery tracking','Client feedback','Invoice and payment records']},
+ {name:'Analytics & Reports',desc:'Understand project progress and operational performance.',items:['Basic project statistics','Project performance reports','Development time tracking','Team performance','Client reports','Revenue reports','Downloadable reports']},
+ {name:'Cloud Database & Integrations',desc:'Connect secure services after backend architecture is approved.',items:['Supabase database','Cloud data storage','Authentication integration','GitHub API integration','DITTO.AI API integration','Secure backend','API key management','Automatic backups','Data recovery']},
+ {name:'Final Security & Launch',desc:'Verify the complete product before production release.',items:['Full security audit','Permission testing','Database security review','API security review','Browser compatibility','Mobile compatibility','Complete feature testing','Production deployment','Final launch review']}
+];
+function roadmapPage(){
+ const all=roadmapPhases.reduce((n,p)=>n+p.items.length,0);
+ const done=roadmapPhases.reduce((n,p,i)=>n+p.items.filter((x,j)=>state.roadmapDone?.[i+'-'+j]).length,0);
+ const phaseCards=roadmapPhases.map((p,i)=>{
+  const completed=p.items.filter((x,j)=>state.roadmapDone?.[i+'-'+j]).length;
+  const blocked=[1,11,12].includes(i);
+  return '<article class="roadmap-phase" data-phase="'+i+'"><div class="roadmap-phase-head"><div><span class="eyebrow">PHASE '+String(i+1).padStart(2,'0')+'</span><h3>'+p.name+'</h3><p>'+p.desc+'</p></div><span class="tag">'+completed+' / '+p.items.length+' completed</span></div><div class="roadmap-progress"><i style="width:'+(completed/p.items.length*100)+'%"></i></div><div class="roadmap-items">'+p.items.map((item,j)=>{const key=i+'-'+j;const checked=Boolean(state.roadmapDone?.[key]);return '<label class="roadmap-item"><input type="checkbox" data-roadmap="'+key+'" '+(checked?'checked':'')+'><span>'+item+(blocked&&i===11&&j===0?'<small>Requires backend provider decision and account setup.</small>':blocked&&i===11&&j>=1?'<small>Requires secure backend and approved integrations.</small>':i===1?'<small>Do not store passwords or secrets in this static preview.</small>':i===12?'<small>Only mark complete after real testing.</small>':'')+'</span></label>';}).join('')+'</div></article>';
+ }).join('');
+ return generic('Complete Development Roadmap','13 PHASES · SELECTED MASTER SCOPE','Every selected feature is listed here. Check an item only after it has actually been implemented and tested.',
+ '<div class="notice"><b>Important status:</b> The roadmap records the full selected scope. Checked items are locally marked as completed by the workspace user; unchecked items are not yet complete. This tracker does not itself implement backend services.</div><div class="roadmap-summary"><div class="card"><div class="stat-top">Selected development items</div><div class="stat-value">'+all+'</div><div class="stat-foot">Across all 13 phases</div></div><div class="card"><div class="stat-top">Marked completed</div><div class="stat-value" id="roadmapDoneCount">'+done+'</div><div class="stat-foot">Saved in this browser only</div></div><div class="card"><div class="stat-top">Remaining</div><div class="stat-value" id="roadmapRemaining">'+(all-done)+'</div><div class="stat-foot">Not yet marked complete</div></div></div><div class="roadmap-filter"><input class="search" id="roadmapSearch" placeholder="Search phases or features…"><select class="search" id="roadmapStatus"><option value="all">All features</option><option value="open">Not completed</option><option value="done">Completed</option></select></div><div id="roadmapPhaseList">'+phaseCards+'</div><div class="actions"><button class="secondary" id="exportRoadmap">Export roadmap progress</button><button class="secondary" id="clearRoadmap">Clear completion marks</button></div>');
+}
+
 function render(){
  $('#crumb').textContent=pageNames[current];
  document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===current));
  $('#sidebar').classList.remove('open');
  const c=$('#content');
- if(current==='dashboard')c.innerHTML=dashboard();
+ if(current==='roadmap')c.innerHTML=roadmapPage();
+ else if(current==='dashboard')c.innerHTML=dashboard();
  else if(current==='websites'||current==='apps')c.innerHTML=projectListPage(current);
  else if(current==='assistant')c.innerHTML=generic('AI Development Studio','IDEA TO BUILD','Prepare a clear project brief for a future connected AI development assistant.',
  '<div class="notice"><b>AI is not connected.</b> This workspace does not send prompts to an AI model. You can use this form to draft and copy a project brief safely.</div><div class="card"><div class="field"><label for="briefGoal">What do you want to build?</label><textarea id="briefGoal" rows="3" placeholder="Describe the website, app or feature idea…"></textarea></div><div class="field"><label for="briefAudience">Who will use it?</label><input id="briefAudience" placeholder="Example: readers, students, small businesses"></div><div class="field"><label for="briefFeatures">Important features</label><textarea id="briefFeatures" rows="3" placeholder="List the main features…"></textarea></div><div class="actions"><button class="primary" id="makeBrief">Create project brief</button><button class="secondary" id="clearBrief">Clear</button></div><div id="briefOutput" class="brief-output hidden"></div></div>');
@@ -161,6 +209,13 @@ function render(){
  bindPage();
 }
 function bindPage(){
+ const roadmapSearch=$('#roadmapSearch'),roadmapStatus=$('#roadmapStatus');
+ const filterRoadmap=()=>{document.querySelectorAll('.roadmap-phase').forEach(card=>{let q=(roadmapSearch?.value||'').toLowerCase(),mode=roadmapStatus?.value||'all',visible=false;card.querySelectorAll('.roadmap-item').forEach(item=>{let checked=item.querySelector('input').checked;let match=item.textContent.toLowerCase().includes(q)&&(mode==='all'||(mode==='done'&&checked)||(mode==='open'&&!checked));item.classList.toggle('hidden',!match);if(match)visible=true;});card.classList.toggle('hidden',!visible);});};
+ if(roadmapSearch)roadmapSearch.oninput=filterRoadmap;if(roadmapStatus)roadmapStatus.onchange=filterRoadmap;
+ document.querySelectorAll('[data-roadmap]').forEach(box=>box.onchange=()=>{state.roadmapDone=state.roadmapDone||{};state.roadmapDone[box.dataset.roadmap]=box.checked;persist();const total=roadmapPhases.reduce((n,p)=>n+p.items.length,0),done=Object.values(state.roadmapDone).filter(Boolean).length;$('#roadmapDoneCount').textContent=done;$('#roadmapRemaining').textContent=total-done;const phase=box.closest('.roadmap-phase'),idx=Number(phase.dataset.phase),count=phase.querySelectorAll('[data-roadmap]:checked').length;phase.querySelector('.tag').textContent=count+' / '+roadmapPhases[idx].items.length+' completed';phase.querySelector('.roadmap-progress i').style.width=(count/roadmapPhases[idx].items.length*100)+'%';});
+ const exportRoadmap=$('#exportRoadmap');if(exportRoadmap)exportRoadmap.onclick=()=>{const payload={exportedAt:new Date().toISOString(),phases:roadmapPhases.map((p,i)=>({phase:i+1,name:p.name,items:p.items.map((item,j)=>({item,completed:Boolean(state.roadmapDone?.[i+'-'+j])}))}))};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='galendo-development-roadmap-progress.json';a.click();URL.revokeObjectURL(url);toast('Roadmap progress export prepared.');};
+ const clearRoadmap=$('#clearRoadmap');if(clearRoadmap)clearRoadmap.onclick=()=>{if(confirm('Clear all locally saved completion marks for the roadmap?')){state.roadmapDone={};persist();render();toast('Roadmap completion marks cleared.');}};
+
  const add=$('#newProjectBtn');if(add)add.onclick=()=>openProjectModal();
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll('.project-action').forEach(el=>{el.onclick=()=>showProject(el.dataset.project);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showProject(el.dataset.project);}};});
