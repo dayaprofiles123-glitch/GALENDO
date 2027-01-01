@@ -123,19 +123,27 @@ drop policy if exists "Admins can read own admin record" on public.hub_admins;
 create policy "Admins can read own admin record" on public.hub_admins
 for select to authenticated using (user_id = (select auth.uid()));
 
-do $$
+do $
 declare t text;
 begin
-  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs','hub_activity_logs'] loop
+  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs'] loop
     execute format('drop policy if exists "Hub admins full access" on public.%I', t);
     execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
   end loop;
-end $$;
+end $;
 
-grant select on public.hub_admins to authenticated;
+-- Activity history is intentionally append-only from trusted server code.
+-- Admin browsers may read it, but cannot rewrite or erase the audit trail.
+drop policy if exists "Hub admins full access" on public.hub_activity_logs;
+drop policy if exists "Hub admins read activity logs" on public.hub_activity_logs;
+create policy "Hub admins read activity logs" on public.hub_activity_logs
+for select to authenticated using (public.is_hub_admin());
+
+grant select on public.hub_admins, public.hub_activity_logs to authenticated;
 grant select, insert, update, delete on public.hub_projects, public.hub_tasks, public.hub_clients,
-  public.hub_products, public.hub_assets, public.hub_test_runs, public.hub_activity_logs to authenticated;
-grant usage, select on sequence public.hub_activity_logs_id_seq to authenticated;
+  public.hub_products, public.hub_assets, public.hub_test_runs to authenticated;
+revoke insert, update, delete on public.hub_activity_logs from anon, authenticated;
+revoke all on public.hub_activity_logs_id_seq from anon, authenticated;
 
 -- Private file bucket; object access is restricted to approved Hub admins.
 insert into storage.buckets (id, name, public)
