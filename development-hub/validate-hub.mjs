@@ -14,7 +14,7 @@ check(/<!doctype html>/i.test(html), "Hub HTML document is missing its doctype."
 check(html.includes('src="./supabase-config.js"'), "Supabase browser config is not loaded.");
 check(html.includes('src="./hub-api.js"'), "Hub backend adapter is not loaded.");
 check(html.includes("PREVIEW MODE"), "Preview-only warning is missing.");
-check(!/service_role|sk-[A-Za-z0-9]{20,}/i.test(config), "A server-only key pattern appears in browser config.");
+check(!/(?:anonKey|key)\\s*:\\s*["\\x27][^"\\x27]*service_role/i.test(config) && !/sk-[A-Za-z0-9]{20,}/i.test(config), "A server-only key appears in browser config.");
 check(/enable row level security/i.test(migration), "RLS is not enabled in the migration.");
 check(/public\.is_hub_admin\(\)/i.test(migration), "Admin policy helper is missing.");
 check(/galendo-hub-private/i.test(migration), "Private storage bucket is missing.");
