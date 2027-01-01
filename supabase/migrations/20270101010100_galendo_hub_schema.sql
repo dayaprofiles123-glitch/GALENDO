@@ -1,0 +1,153 @@
+-- GALENDO DEVELOPMENT HUB: private admin-only database
+create extension if not exists pgcrypto;
+
+create table if not exists public.hub_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null default 'admin' check (role = 'admin'),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_hub_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+  select exists (
+    select 1 from public.hub_admins
+    where user_id = (select auth.uid()) and role = 'admin'
+  );
+$$;
+revoke all on function public.is_hub_admin() from public;
+grant execute on function public.is_hub_admin() to authenticated;
+
+create table if not exists public.hub_projects (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 120),
+  project_type text not null check (project_type in ('website','android_app','ios_app','web_app','internal_product','other')),
+  description text not null default '',
+  status text not null default 'planning' check (status in ('planning','in_progress','on_hold','completed')),
+  priority text not null default 'medium' check (priority in ('low','medium','high','urgent')),
+  target_date date,
+  created_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_tasks (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid references public.hub_projects(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 180),
+  description text not null default '',
+  status text not null default 'todo' check (status in ('todo','doing','blocked','done')),
+  due_date date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_clients (
+  id uuid primary key default gen_random_uuid(),
+  display_name text not null check (char_length(display_name) between 1 and 120),
+  organization text not null default '',
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_products (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  description text not null default '',
+  lifecycle text not null default 'planned' check (lifecycle in ('planned','in_development','testing','released','paused')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_assets (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid references public.hub_projects(id) on delete set null,
+  file_name text not null,
+  storage_path text not null unique,
+  content_type text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_test_runs (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid references public.hub_projects(id) on delete cascade,
+  title text not null,
+  result text not null default 'not_run' check (result in ('not_run','passed','failed','blocked')),
+  notes text not null default '',
+  tested_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_activity_logs (
+  id bigint generated always as identity primary key,
+  event_type text not null,
+  summary text not null,
+  actor_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.set_updated_at()
+returns trigger language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products'] loop
+    execute format('drop trigger if exists set_updated_at on public.%I', t);
+    execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
+  end loop;
+end $$;
+
+alter table public.hub_admins enable row level security;
+alter table public.hub_projects enable row level security;
+alter table public.hub_tasks enable row level security;
+alter table public.hub_clients enable row level security;
+alter table public.hub_products enable row level security;
+alter table public.hub_assets enable row level security;
+alter table public.hub_test_runs enable row level security;
+alter table public.hub_activity_logs enable row level security;
+
+drop policy if exists "Admins can read own admin record" on public.hub_admins;
+create policy "Admins can read own admin record" on public.hub_admins
+for select to authenticated using (user_id = (select auth.uid()));
+
+do $$
+declare t text;
+begin
+  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs','hub_activity_logs'] loop
+    execute format('drop policy if exists "Hub admins full access" on public.%I', t);
+    execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
+  end loop;
+end $$;
+
+grant select on public.hub_admins to authenticated;
+grant select, insert, update, delete on public.hub_projects, public.hub_tasks, public.hub_clients,
+  public.hub_products, public.hub_assets, public.hub_test_runs, public.hub_activity_logs to authenticated;
+grant usage, select on sequence public.hub_activity_logs_id_seq to authenticated;
+
+-- Private file bucket; object access is restricted to approved Hub admins.
+insert into storage.buckets (id, name, public)
+values ('galendo-hub-private', 'galendo-hub-private', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "Hub admins manage private assets" on storage.objects;
+create policy "Hub admins manage private assets" on storage.objects
+for all to authenticated
+using (bucket_id = 'galendo-hub-private' and public.is_hub_admin())
+with check (bucket_id = 'galendo-hub-private' and public.is_hub_admin());
+
+-- Bootstrap the first admin only after the user has been created in Supabase Auth.
+-- Run manually in SQL Editor, replacing the UUID with the intended admin user's Auth UID:
+-- insert into public.hub_admins (user_id) values ('YOUR-AUTH-USER-UUID');
