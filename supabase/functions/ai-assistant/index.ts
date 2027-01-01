@@ -1,14 +1,27 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function json(body: unknown, status = 200, origin = "") {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Vary": "Origin",
+      ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+      "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+    },
+  });
+}
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  const configuredOrigin = Deno.env.get("HUB_APP_ORIGIN") || "";
+  const requestOrigin = req.headers.get("Origin") || "";
+  const originAllowed = !configuredOrigin || requestOrigin === configuredOrigin;
+  const corsOrigin = originAllowed ? (configuredOrigin || requestOrigin || "*") : "";
+
+  if (!originAllowed) return json({ error: "Origin is not allowed." }, 403);
+  if (req.method === "OPTIONS") return json({ ok: true }, 200, corsOrigin);
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, corsOrigin);
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -19,7 +32,7 @@ Deno.serve(async (req: Request) => {
     const model = Deno.env.get("AI_MODEL");
 
     if (!authHeader || !supabaseUrl || !anonKey) {
-      return Response.json({ error: "Authentication service is not configured." }, { status: 503, headers: corsHeaders });
+      return json({ error: "Authentication service is not configured." }, 503, corsOrigin);
     }
 
     const supabase = createClient(supabaseUrl, anonKey, {
@@ -27,49 +40,69 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError || !userData.user) return Response.json({ error: "Sign in required." }, { status: 401, headers: corsHeaders });
+    if (userError || !userData.user) return json({ error: "Sign in required." }, 401, corsOrigin);
 
     const { data: isAdmin, error: adminError } = await supabase.rpc("is_hub_admin");
-    if (adminError || isAdmin !== true) return Response.json({ error: "Admin access required." }, { status: 403, headers: corsHeaders });
+    if (adminError || isAdmin !== true) return json({ error: "Admin access required." }, 403, corsOrigin);
 
     if (!providerUrl || !providerKey || !model) {
-      return Response.json({ error: "AI provider is not configured yet. Add provider secrets to the Edge Function." }, { status: 503, headers: corsHeaders });
+      return json({ error: "AI provider is not configured yet." }, 503, corsOrigin);
     }
 
-    const body = await req.json();
-    const messages = Array.isArray(body?.messages) ? body.messages : [];
-    if (messages.length < 1 || messages.length > 20) {
-      return Response.json({ error: "Send between 1 and 20 messages." }, { status: 400, headers: corsHeaders });
+    let body: { messages?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Request body must be valid JSON." }, 400, corsOrigin);
     }
-    const cleanMessages = messages.map((m: { role?: string; content?: string }) => {
-      const role = m.role === "assistant" ? "assistant" : "user";
-      const content = typeof m.content === "string" ? m.content.slice(0, 12000) : "";
-      return { role, content };
-    }).filter((m: { content: string }) => m.content.trim().length > 0);
+    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 20) {
+      return json({ error: "Send between 1 and 20 messages." }, 400, corsOrigin);
+    }
 
-    const upstream = await fetch(providerUrl, {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + providerKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: "You are the GALENDO Development Hub assistant. Help plan, explain, review, and organize software projects. Do not claim to deploy code, access private repositories, or change accounts unless an authorized tool actually did so. Ask for confirmation before destructive actions." },
-          ...cleanMessages,
-        ],
-        temperature: 0.3,
-      }),
-    });
+    const cleanMessages = [];
+    for (const item of body.messages) {
+      if (!item || typeof item !== "object") continue;
+      const message = item as { role?: unknown; content?: unknown };
+      if (message.role !== "user" && message.role !== "assistant") continue;
+      if (typeof message.content !== "string") continue;
+      const content = message.content.trim().slice(0, 8000);
+      if (content) cleanMessages.push({ role: message.role, content });
+    }
+    if (!cleanMessages.length) return json({ error: "No valid messages were supplied." }, 400, corsOrigin);
+
+    const endpoint = new URL(providerUrl);
+    if (endpoint.protocol !== "https:") return json({ error: "AI provider endpoint must use HTTPS." }, 400, corsOrigin);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    let upstream: Response;
+    try {
+      upstream = await fetch(endpoint.toString(), {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + providerKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: "You are the GALENDO Development Hub assistant. Help plan, explain, review, and organize software projects. Do not claim to deploy code, access private repositories, or change accounts unless an authorized tool actually did so. Ask for confirmation before destructive actions." },
+            ...cleanMessages,
+          ],
+          temperature: 0.3,
+        }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
 
     const result = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return Response.json({ error: "AI provider request failed.", provider_status: upstream.status }, { status: 502, headers: corsHeaders });
-    }
+    if (!upstream.ok) return json({ error: "AI provider request failed.", provider_status: upstream.status }, 502, corsOrigin);
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
-      return Response.json({ error: "AI provider returned an unsupported response format." }, { status: 502, headers: corsHeaders });
+      return json({ error: "AI provider returned an unsupported response format." }, 502, corsOrigin);
     }
-    return Response.json({ reply }, { headers: corsHeaders });
-  } catch (_error) {
-    return Response.json({ error: "Unexpected server error." }, { status: 500, headers: corsHeaders });
+    return json({ reply: reply.slice(0, 16000) }, 200, corsOrigin);
+  } catch (error) {
+    const message = error instanceof Error && error.name === "AbortError" ? "AI provider request timed out." : "Unexpected server error.";
+    return json({ error: message }, 500, corsOrigin);
   }
 });
