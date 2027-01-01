@@ -1,0 +1,30 @@
+# GALENDO Development Hub — Supabase setup
+
+This folder contains the secure backend foundation for the private Hub. The Hub is not live-connected until a Supabase project is configured and the migration and Edge Function are deployed.
+
+## Included
+- Admin-only database tables with Row Level Security (RLS).
+- Admin membership check through `public.is_hub_admin()`.
+- Private Storage bucket `galendo-hub-private`.
+- AI Edge Function that verifies the signed-in user and admin membership before calling an OpenAI-compatible provider.
+- Browser config file containing placeholders only.
+
+## Safe setup sequence
+1. Have a parent/guardian help create and own the Supabase project and review its terms and any billing choices.
+2. In Supabase SQL Editor, run `supabase/migrations/20270101010100_galendo_hub_schema.sql`.
+3. In Supabase Authentication, create the intended admin account. Do not enable public sign-up for this private admin-only tool.
+4. Copy that account's Auth UID and run the bootstrap INSERT shown at the bottom of the migration.
+5. Copy the project URL and publishable/anon key into `development-hub/supabase-config.js`. The browser key is public by design; RLS is mandatory. Never use the service_role key in browser code.
+6. Deploy `supabase/functions/ai-assistant/index.ts` as an Edge Function with JWT verification enabled.
+7. Configure Edge Function secrets: `AI_PROVIDER_URL`, `AI_PROVIDER_API_KEY`, and `AI_MODEL`. These values must remain server-side. The provider is intentionally not selected in this scaffold.
+8. Only after the admin login and RLS checks pass should real client data be entered.
+
+## Important limitations
+- This repository's GitHub Pages site is static hosting. It cannot safely store server secrets or run the Edge Function.
+- The Edge Function must be deployed in Supabase; it is not deployed by publishing this repository.
+- GitHub repository access is not implemented here. Use a GitHub App or OAuth flow with narrowly scoped permissions; never paste a personal access token into the Hub.
+- AI calls are not available until a provider endpoint/model/key is configured.
+- This setup is a starting implementation, not a completed security audit or production launch.
+
+## Local preview
+Open `development-hub/index.html`. If Supabase config is blank, the app stays in clearly labelled preview mode. Once URL and anon key are configured, the login gate is enforced and only approved Hub admins can enter.
