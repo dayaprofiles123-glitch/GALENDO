@@ -1,0 +1,97 @@
+/* GALENDO Hub backend adapter.
+ * Load after supabase-config.js and the Supabase JS v2 CDN script.
+ * The UI must use this adapter instead of storing confidential records in localStorage.
+ */
+(function () {
+  const cfg = window.GALENDO_SUPABASE_CONFIG || {};
+  let client = null;
+  function getClient() {
+    if (client) return client;
+    if (!cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
+      throw new Error("Supabase is not configured. The Hub is in local preview mode.");
+    }
+    client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    return client;
+  }
+  async function requireAdmin() {
+    const supabase = getClient();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session) throw new Error("Please sign in.");
+    const { data, error } = await supabase.rpc("is_hub_admin");
+    if (error || data !== true) throw new Error("Administrator permission required.");
+    return supabase;
+  }
+  async function checked(query) {
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return data;
+  }
+  const tables = {
+    projects: "hub_projects", tasks: "hub_tasks", clients: "hub_clients",
+    products: "hub_products", assets: "hub_assets", tests: "hub_test_runs"
+  };
+  const api = {
+    configured: () => Boolean(cfg.url && cfg.anonKey && window.supabase?.createClient),
+    signIn: async (email, password) => checked(await getClient().auth.signInWithPassword({ email, password })),
+    signOut: async () => checked(await getClient().auth.signOut()),
+    currentUser: async () => {
+      const supabase = await requireAdmin();
+      return checked(await supabase.auth.getUser());
+    },
+    list: async (kind, options = {}) => {
+      const table = tables[kind]; if (!table) throw new Error("Unknown record type.");
+      const supabase = await requireAdmin();
+      let q = supabase.from(table).select("*").order("created_at", { ascending: false });
+      if (options.projectId) q = q.eq("project_id", options.projectId);
+      if (options.limit) q = q.limit(Math.min(200, Math.max(1, options.limit)));
+      return checked(await q);
+    },
+    create: async (kind, record) => {
+      const table = tables[kind]; if (!table) throw new Error("Unknown record type.");
+      const supabase = await requireAdmin();
+      return checked(await supabase.from(table).insert(record).select().single());
+    },
+    update: async (kind, id, patch) => {
+      const table = tables[kind]; if (!table) throw new Error("Unknown record type.");
+      const supabase = await requireAdmin();
+      return checked(await supabase.from(table).update(patch).eq("id", id).select().single());
+    },
+    remove: async (kind, id) => {
+      const table = tables[kind]; if (!table) throw new Error("Unknown record type.");
+      const supabase = await requireAdmin();
+      return checked(await supabase.from(table).delete().eq("id", id));
+    },
+    askAI: async (messages) => {
+      const supabase = await requireAdmin();
+      const { data: sessionData } = await supabase.auth.getSession();
+      const base = cfg.functionsBaseUrl || (cfg.url + "/functions/v1");
+      const response = await fetch(base + "/ai-assistant", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + sessionData.session.access_token,
+          "apikey": cfg.anonKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ messages })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "AI request failed.");
+      return result.reply;
+    },
+    uploadPrivateFile: async (file, projectId) => {
+      const supabase = await requireAdmin();
+      const safeName = String(file.name || "upload").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+      const path = (projectId || "general") + "/" + crypto.randomUUID() + "-" + safeName;
+      const { error } = await supabase.storage.from("galendo-hub-private").upload(path, file, {
+        cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream"
+      });
+      if (error) throw new Error(error.message);
+      return checked(await supabase.from("hub_assets").insert({
+        project_id: projectId || null, file_name: safeName, storage_path: path, content_type: file.type || null
+      }).select().single());
+    }
+  };
+  window.GALENDO_HUB_API = Object.freeze(api);
+})();
