@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
     catch { return json({ error: "Request body must be valid JSON." }, 400, corsOrigin); }
 
     const action = body.action;
-    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests"]);
+    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests", "create_branch", "create_pull_request"]);
     if (typeof action !== "string" || !allowedActions.has(action)) {
       return json({ error: "Unsupported read-only GitHub action." }, 400, corsOrigin);
     }
@@ -165,6 +165,44 @@ Deno.serve(async (req: Request) => {
     }
     const safeRepo = repository.split("/").map(encodeURIComponent).join("/");
     const limit = Number.isInteger(body.limit) ? Math.min(30, Math.max(1, Number(body.limit))) : 15;
+
+    if (action === "create_branch") {
+      const branchName = typeof body.branch === "string" ? body.branch.trim() : "";
+      const sourceBranch = typeof body.source_branch === "string" ? body.source_branch.trim() : "";
+      if (!/^[A-Za-z0-9._/-]{1,180}$/.test(branchName) || branchName.startsWith("/") ||
+          branchName.endsWith("/") || branchName.includes("..") || branchName.includes("//") ||
+          branchName.endsWith(".lock") || /[ ~^:?*\\[\\]\\\\]/.test(branchName) ||
+          /^(main|master|gh-pages)$/i.test(branchName)) {
+        return json({ error: "Enter a valid new branch name. Protected default branch names cannot be used." }, 400, corsOrigin);
+      }
+      if (!/^[A-Za-z0-9._/-]{1,180}$/.test(sourceBranch) || sourceBranch.includes("..") || sourceBranch.startsWith("/") || sourceBranch.endsWith("/")) {
+        return json({ error: "Enter a valid existing source branch." }, 400, corsOrigin);
+      }
+      const source = await githubRequest("/repos/" + safeRepo + "/branches/" + encodeURIComponent(sourceBranch), token);
+      const created = await githubRequest("/repos/" + safeRepo + "/git/refs", token, "POST", {
+        ref: "refs/heads/" + branchName, sha: source.commit.sha,
+      });
+      return json({ branch: { name: branchName, sha: created.object?.sha || source.commit.sha, html_url: "https://github.com/" + repository + "/tree/" + branchName } }, 201, corsOrigin);
+    }
+
+    if (action === "create_pull_request") {
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const head = typeof body.head === "string" ? body.head.trim() : "";
+      const base = typeof body.base === "string" ? body.base.trim() : "";
+      const prBody = typeof body.body === "string" ? body.body : "";
+      if (!title || title.length > 180 || !head || !base || head === base ||
+          !/^[A-Za-z0-9._/-]{1,180}$/.test(head) || !/^[A-Za-z0-9._/-]{1,180}$/.test(base) ||
+          head.includes("..") || base.includes("..") || prBody.length > 5000) {
+        return json({ error: "Provide a valid title, different head/base branches and a description under 5,000 characters." }, 400, corsOrigin);
+      }
+      const created = await githubRequest("/repos/" + safeRepo + "/pulls", token, "POST", {
+        title, head, base, body: prBody, draft: Boolean(body.draft),
+      });
+      return json({ pull_request: {
+        number: created.number, title: created.title, state: created.state,
+        html_url: created.html_url, draft: Boolean(created.draft),
+      } }, 201, corsOrigin);
+    }
 
     if (action === "file_contents") {
       const filePath = typeof body.path === "string" ? body.path.trim() : "";
