@@ -3,6 +3,7 @@ name: GALENDO Development Hub Validation
 on:
   push:
     branches:
+      - main
       - feature/galendo-development-hub-v1
     paths:
       - "development-hub/**"
