@@ -51,6 +51,11 @@ check(/loadCloudProjects/.test(html) && /loadCloudClients/.test(html) && /loadCl
 check(/data-milestone-delete/.test(html) && /loadProjectMilestones/.test(html), "Project milestone management is missing.");
 check(/priority text not null default 'medium'/.test(migration) && /newTaskPriority/.test(html), "Task priority is not persisted or exposed.");
 check(/projectTargetDate/.test(html) && /target_date/.test(migration), "Project target-date controls are missing.");
+check(/projectVersion/.test(html) && /app_version/.test(migration), "App version tracking is missing.");
+check(/projectBuild/.test(html) && /build_number/.test(migration), "App build tracking is missing.");
+check(/projectRelease/.test(html) && /release_status/.test(migration), "App release tracking is missing.");
+check(/projectRepository/.test(html) && /repository_url/.test(migration), "Project repository URL tracking is missing.");
+check(/projectDeployment/.test(html) && /deployment_url/.test(migration), "Project deployment URL tracking is missing.");
 check(/id="timeEntryList"/.test(html) && /create\('timeEntries'/.test(html), "Time entry history is missing.");
 check(/data-notification-read/.test(html) && /create\('notifications'/.test(html), "Notification create/read controls are missing.");
 check(/Array\.isArray\(saved\.notifications\)/.test(html) && /Array\.isArray\(saved\.timeEntries\)/.test(html), "Local reminder or time-entry persistence is missing.");
