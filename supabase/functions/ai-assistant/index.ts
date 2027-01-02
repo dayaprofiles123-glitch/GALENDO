@@ -30,9 +30,9 @@ function json(body: unknown, status = 200, origin = "") {
 Deno.serve(async (req: Request) => {
   const configuredOrigin = Deno.env.get("HUB_APP_ORIGIN") || "";
   const requestOrigin = req.headers.get("Origin") || "";
-  const originAllowed = !configuredOrigin || requestOrigin === configuredOrigin;
-  const corsOrigin = originAllowed ? (configuredOrigin || requestOrigin || "*") : "";
-
+  if (!configuredOrigin) return json({ error: "HUB_APP_ORIGIN must be configured on the server." }, 503);
+  const originAllowed = Boolean(requestOrigin) && requestOrigin === configuredOrigin;
+  const corsOrigin = originAllowed ? configuredOrigin : "";
   if (!originAllowed) return json({ error: "Origin is not allowed." }, 403);
   if (req.method === "OPTIONS") return json({ ok: true }, 200, corsOrigin);
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, corsOrigin);
@@ -83,6 +83,10 @@ Deno.serve(async (req: Request) => {
       if (content) cleanMessages.push({ role: message.role, content });
     }
     if (!cleanMessages.length) return json({ error: "No valid messages were supplied." }, 400, corsOrigin);
+    const inputChars = cleanMessages.reduce((total, item) => total + item.content.length, 0);
+    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_hub_ai_quota", { p_input_chars: inputChars });
+    if (quotaError) return json({ error: "AI usage control is not ready. Apply the latest database migration first." }, 503, corsOrigin);
+    if (quotaAllowed !== true) return json({ error: "Daily AI safety limit reached (30 requests or 100,000 input characters). Try again tomorrow." }, 429, corsOrigin);
 
     const systemPrompt = "You are the GALENDO Development Hub assistant. Help plan, explain, review, and organize software projects. Do not claim to deploy code, access private repositories, or change accounts unless an authorized tool actually did so. Ask for confirmation before destructive actions.";
     const endpoint = provider === "anthropic"
