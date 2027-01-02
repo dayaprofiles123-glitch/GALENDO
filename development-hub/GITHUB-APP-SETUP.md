@@ -23,7 +23,7 @@ Set these values only in the Supabase Edge Function secrets manager:
 - `GITHUB_APP_INSTALLATION_ID`
 - `HUB_APP_ORIGIN` (exact browser origin, without a path or trailing slash)
 
-The function also needs Supabase's hosted `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment values. The function validates the signed-in user and `public.is_hub_admin_mfa()`. Deploy `supabase/functions/github-integration/index.ts` with JWT verification enabled.
+The function also needs Supabase's hosted `SUPABASE_URL` and either `SUPABASE_PUBLISHABLE_KEYS` (preferred; the `default` key) or the legacy `SUPABASE_ANON_KEY` environment value. The function validates the signed-in user and `public.is_hub_admin_mfa()`. Deploy `supabase/functions/github-integration/index.ts` with JWT verification enabled.
 
 ## Supported Hub actions
 
