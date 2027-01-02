@@ -29,6 +29,8 @@ check(/auth\.getUser\(\)/.test(edge), "AI Edge Function does not validate the si
 check(/SUPABASE_PUBLISHABLE_KEYS/.test(edge) && /SUPABASE_PUBLISHABLE_KEYS/.test(githubEdge), "Edge Functions do not support Supabase publishable key environment variables.");
 check(/is_hub_admin/.test(edge), "AI Edge Function does not verify admin membership.");
 check(/AI_PROVIDER_API_KEY/.test(edge), "AI provider secret is not read server-side.");
+check(/consume_hub_ai_quota/.test(edge) && /consume_hub_ai_quota/.test(migration) && /request_count < 30/.test(migration) && /input_chars \+ excluded\.input_chars <= 100000/.test(migration), "AI daily usage quota is missing or does not enforce its limits.");
+check(/if \(!configuredOrigin\)/.test(edge) && /if \(!allowedOrigin\)/.test(githubEdge) && /Boolean\(requestOrigin\) && requestOrigin === configuredOrigin/.test(edge) && /!origin \|\| origin !== allowedOrigin/.test(githubEdge), "Edge Functions do not require an exact configured application origin.");
 check(/anthropic-version/.test(edge) && /api\.anthropic\.com\/v1\/messages/.test(edge) && /api\.openai\.com\/v1\/chat\/completions/.test(edge), "OpenAI and Anthropic provider adapters are incomplete.");
 check(/AI_PROVIDER/.test(doc) && /parent\/guardian/.test(doc), "AI provider setup or billing supervision guidance is missing.");
 check(/id="uploadAsset"/.test(html) && /uploadPrivateFile/.test(html), "Private asset upload UI is not connected to the adapter.");
