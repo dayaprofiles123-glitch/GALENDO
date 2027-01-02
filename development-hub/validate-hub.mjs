@@ -24,6 +24,7 @@ check(migration.includes("public.is_hub_admin_mfa()"), "Database policies do not
 check(migration.includes("with check (bucket_id = 'galendo-hub-private' and public.is_hub_admin_mfa())"), "Private storage writes do not require verified MFA.");
 check(/is_hub_admin_mfa/.test(edge) && /is_hub_admin_mfa/.test(githubEdge), "AI and GitHub Edge Functions do not require verified MFA.");
 check(/getAuthenticatorAssuranceLevel/.test(html) && /hubMfaVerify/.test(html), "Sign-in does not enforce authenticator challenges.");
+check(html.includes("!/^\\d{6}$/.test(code)"), "MFA challenge must accept exactly six numeric digits.");
 check(/galendo-hub-private/i.test(migration), "Private storage bucket is missing.");
 check(/auth\.getUser\(\)/.test(edge), "AI Edge Function does not validate the signed-in user.");
 check(/SUPABASE_PUBLISHABLE_KEYS/.test(edge) && /SUPABASE_PUBLISHABLE_KEYS/.test(githubEdge), "Edge Functions do not support Supabase publishable key environment variables.");
