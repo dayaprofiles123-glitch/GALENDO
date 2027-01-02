@@ -26,6 +26,8 @@ check(/galendo-hub-private/i.test(migration), "Private storage bucket is missing
 check(/auth\.getUser\(\)/.test(edge), "AI Edge Function does not validate the signed-in user.");
 check(/is_hub_admin/.test(edge), "AI Edge Function does not verify admin membership.");
 check(/AI_PROVIDER_API_KEY/.test(edge), "AI provider secret is not read server-side.");
+check(/anthropic-version/.test(edge) && /api\.anthropic\.com\/v1\/messages/.test(edge) && /api\.openai\.com\/v1\/chat\/completions/.test(edge), "OpenAI and Anthropic provider adapters are incomplete.");
+check(/AI_PROVIDER/.test(doc) && /parent\/guardian/.test(doc), "AI provider setup or billing supervision guidance is missing.");
 check(/id="uploadAsset"/.test(html) && /uploadPrivateFile/.test(html), "Private asset upload UI is not connected to the adapter.");
 check(/10 \* 1024 \* 1024/.test(api), "Private uploads do not enforce the 10 MB limit.");
 check(/allowedTypes/.test(api), "Private uploads do not enforce an allow-list of file types.");
