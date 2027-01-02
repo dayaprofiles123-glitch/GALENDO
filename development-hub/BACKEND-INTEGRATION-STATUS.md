@@ -14,7 +14,7 @@ The Hub frontend and backend scaffolding include:
 - Manual release-readiness checklist; this is not an automated browser or security scanner.
 - Roadmap progress, notifications, development time entries, CSV export and dashboard audit-log views.
 - Private asset upload/list/open/delete code paths, with a 10 MB client-side size cap and restricted file-type list.
-- Admin authentication gate, TOTP MFA setup, password reset/change controls and MFA-gated protected data policies.
+- Admin authentication gate, TOTP MFA setup, password reset/change controls, read-only backend readiness diagnostics and MFA-gated protected data policies.
 - JSON exports and a browser-local preview/cache mode.
 - AI Assistant interface and server-side provider adapters for OpenAI and Anthropic. API credentials are server-side only.
 - GitHub App read views (repositories, branches, commits, workflow runs, issues, PRs and text-file browsing) plus confirmed, MFA-protected branch creation, issue creation and PR creation.
@@ -26,7 +26,7 @@ The GitHub Actions workflow runs static validation of the HTML/JavaScript syntax
 ## Not live-connected or not fully verified
 
 - No Supabase project has been configured in the browser config and no remote migration/Edge Function deployment has been verified.
-- Cloud CRUD code paths exist, but end-to-end persistence, Row Level Security, Storage permissions, admin login and MFA still need tests against a real Supabase project.
+- Cloud CRUD code paths exist. The Preferences page now includes a read-only backend check for the signed-in admin, MFA state, required database tables and private file storage. End-to-end write/persistence, Row Level Security and backup/restore still need tests against a real Supabase project.
 - OpenAI and Anthropic adapters are implemented, but no provider credentials/model have been configured or tested. Usage may incur provider charges.
 - GitHub App code is implemented, but the App installation, its permissions and server secrets have not been configured or exercised end-to-end.
 - The feature branch is a preview/development branch. It has not been merged into `main` or deployed as the live GALENDO website.
