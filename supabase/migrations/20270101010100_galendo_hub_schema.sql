@@ -130,7 +130,7 @@ begin
     execute format('drop policy if exists "Hub admins full access" on public.%I', t);
     execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
   end loop;
-end $$;;
+end $;
 
 -- Activity history is intentionally append-only from trusted server code.
 -- Admin browsers may read it, but cannot rewrite or erase the audit trail.
