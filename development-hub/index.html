@@ -197,7 +197,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
  }
  if(mfaVerify)mfaVerify.addEventListener('click',async()=>{
   const code=(mfaCode?.value||'').trim();
-  if(!pendingMfaChallenge||!/^\\d{6}$/.test(code)){msg.textContent='Enter the six-digit authenticator code.';return;}
+  if(!pendingMfaChallenge||!/^\d{6}$/.test(code)){msg.textContent='Enter the six-digit authenticator code.';return;}
   mfaVerify.disabled=true;
   const {error}=await client.auth.mfa.verify({factorId:pendingMfaChallenge.factorId,challengeId:pendingMfaChallenge.challengeId,code});
   mfaVerify.disabled=false;
