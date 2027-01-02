@@ -146,6 +146,40 @@ create trigger platform_workspace_owner_after_insert
 after insert on public.platform_workspaces
 for each row execute function public.platform_add_workspace_owner();
 
+-- Prevent accidental removal or demotion of the last workspace owner.
+create or replace function public.platform_prevent_last_owner_removal()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if old.role = 'owner'
+     and (tg_op = 'DELETE' or new.role <> 'owner')
+     and exists (
+       select 1 from public.platform_workspaces w where w.id = old.workspace_id
+     )
+     and not exists (
+       select 1
+       from public.platform_workspace_members m
+       where m.workspace_id = old.workspace_id
+         and m.user_id <> old.user_id
+         and m.role = 'owner'
+     ) then
+    raise exception 'A workspace must keep at least one owner.';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists platform_keep_workspace_owner on public.platform_workspace_members;
+create trigger platform_keep_workspace_owner
+before update or delete on public.platform_workspace_members
+for each row execute function public.platform_prevent_last_owner_removal();
+
 -- Keep a minimal profile row for each newly-created auth user.
 create or replace function public.platform_create_profile()
 returns trigger
