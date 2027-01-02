@@ -95,7 +95,7 @@ async function githubRequest(path: string, token: string, method = "GET", body?:
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const status = response.status === 404 ? 404 : response.status === 403 ? 403 : 502;
-    throw Object.assign(new Error("GitHub request failed. Check App installation and read permissions."), { status });
+    throw Object.assign(new Error("GitHub request failed. Check App installation and the permissions required for this action."), { status });
   }
   return data;
 }
@@ -132,14 +132,14 @@ Deno.serve(async (req: Request) => {
       return json({ error: "GitHub App is not configured on the server." }, 503, corsOrigin);
     }
 
-    let body: { action?: unknown; repository?: unknown; path?: unknown; limit?: unknown };
+    let body: { action?: unknown; repository?: unknown; path?: unknown; limit?: unknown; branch?: unknown; source_branch?: unknown; title?: unknown; head?: unknown; base?: unknown; body?: unknown; draft?: unknown };
     try { body = await req.json(); }
     catch { return json({ error: "Request body must be valid JSON." }, 400, corsOrigin); }
 
     const action = body.action;
     const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests", "create_branch", "create_pull_request", "create_issue"]);
     if (typeof action !== "string" || !allowedActions.has(action)) {
-      return json({ error: "Unsupported read-only GitHub action." }, 400, corsOrigin);
+      return json({ error: "Unsupported GitHub action." }, 400, corsOrigin);
     }
 
     const appJwt = await createAppJwt(appId, privateKey);
