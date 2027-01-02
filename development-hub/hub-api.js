@@ -96,7 +96,7 @@
       const supabase = await requireAdmin();
       return checked(await supabase.from(table).delete().eq("id", id));
     },
-    githubRead: async (action, repository = "", limit = 15) => {
+    githubRead: async (action, repository = "", limit = 15, path = "") => {
       const supabase = await requireAdmin();
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session) throw new Error("Please sign in.");
@@ -108,7 +108,7 @@
           "apikey": cfg.anonKey,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ action, repository, limit })
+        body: JSON.stringify({ action, repository, limit, path })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "GitHub request failed.");
