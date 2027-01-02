@@ -78,6 +78,10 @@ check(/workflow_runs/.test(githubEdge) && /branches/.test(githubEdge) && /commit
 check(/file_contents/.test(githubEdge) && /150000/.test(githubEdge), "GitHub read-only text code viewer is missing or lacks size limit.");
 check(/id="githubFilePath"/.test(html) && /action==='file_contents'/.test(html), "GitHub text file viewer UI is missing.");
 check(/log_hub_activity/.test(migration) && /hub_audit_activity/.test(migration), "Automatic append-only audit event triggers are missing.");
+check(/auditLogs: "hub_activity_logs"/.test(api) && /loadCloudAuditLogs/.test(html), "Dashboard audit log integration is missing.");
+check(/state\.auditLogs\.slice\(0,5\)/.test(html), "Dashboard does not display recent cloud audit events.");
+check(/file_contents/.test(githubEdge) && /githubFilePath/.test(html), "GitHub repository source viewer is missing.");
+
 
 check(!/GITHUB_APP_PRIVATE_KEY/.test(config) && !/GITHUB_APP_PRIVATE_KEY/.test(html), "A GitHub private key appears in browser files.");
 check(/\[functions\.github-integration\][\s\S]*verify_jwt = true/.test(readFileSync("supabase/config.toml", "utf8")), "GitHub Edge Function JWT verification is not enabled.");
