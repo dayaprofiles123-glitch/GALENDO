@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const providerUrl = Deno.env.get("AI_PROVIDER_URL");
+    const provider = (Deno.env.get("AI_PROVIDER") || "openai").toLowerCase();
     const providerKey = Deno.env.get("AI_PROVIDER_API_KEY");
     const model = Deno.env.get("AI_MODEL");
 
@@ -45,8 +45,8 @@ Deno.serve(async (req: Request) => {
     const { data: isAdmin, error: adminError } = await supabase.rpc("is_hub_admin_mfa");
     if (adminError || isAdmin !== true) return json({ error: "Admin access required." }, 403, corsOrigin);
 
-    if (!providerUrl || !providerKey || !model) {
-      return json({ error: "AI provider is not configured yet." }, 503, corsOrigin);
+    if (!["openai", "anthropic"].includes(provider) || !providerKey || !model) {
+      return json({ error: "Choose OpenAI or Anthropic and configure its server-side key and model." }, 503, corsOrigin);
     }
 
     let body: { messages?: unknown };
@@ -70,24 +70,25 @@ Deno.serve(async (req: Request) => {
     }
     if (!cleanMessages.length) return json({ error: "No valid messages were supplied." }, 400, corsOrigin);
 
-    const endpoint = new URL(providerUrl);
-    if (endpoint.protocol !== "https:") return json({ error: "AI provider endpoint must use HTTPS." }, 400, corsOrigin);
+    const systemPrompt = "You are the GALENDO Development Hub assistant. Help plan, explain, review, and organize software projects. Do not claim to deploy code, access private repositories, or change accounts unless an authorized tool actually did so. Ask for confirmation before destructive actions.";
+    const endpoint = provider === "anthropic"
+      ? "https://api.anthropic.com/v1/messages"
+      : "https://api.openai.com/v1/chat/completions";
+    const requestHeaders: Record<string, string> = provider === "anthropic"
+      ? { "x-api-key": providerKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }
+      : { "Authorization": "Bearer " + providerKey, "Content-Type": "application/json" };
+    const requestBody = provider === "anthropic"
+      ? { model, max_tokens: 1400, system: systemPrompt, messages: cleanMessages, temperature: 0.3 }
+      : { model, messages: [{ role: "system", content: systemPrompt }, ...cleanMessages], temperature: 0.3 };
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
     let upstream: Response;
     try {
-      upstream = await fetch(endpoint.toString(), {
+      upstream = await fetch(endpoint, {
         method: "POST",
-        headers: { "Authorization": "Bearer " + providerKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: "You are the GALENDO Development Hub assistant. Help plan, explain, review, and organize software projects. Do not claim to deploy code, access private repositories, or change accounts unless an authorized tool actually did so. Ask for confirmation before destructive actions." },
-            ...cleanMessages,
-          ],
-          temperature: 0.3,
-        }),
+        headers: requestHeaders,
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
     } finally {
@@ -96,7 +97,9 @@ Deno.serve(async (req: Request) => {
 
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return json({ error: "AI provider request failed.", provider_status: upstream.status }, 502, corsOrigin);
-    const reply = result?.choices?.[0]?.message?.content;
+    const reply = provider === "anthropic"
+      ? (Array.isArray(result?.content) ? result.content.filter((part: any) => part?.type === "text").map((part: any) => part.text).join("\n") : "")
+      : result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
       return json({ error: "AI provider returned an unsupported response format." }, 502, corsOrigin);
     }
