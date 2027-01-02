@@ -89,6 +89,7 @@ check(/GITHUB_APP_PRIVATE_KEY/.test(githubEdge) && /access_tokens/.test(githubEd
 check(/workflow_runs/.test(githubEdge) && /branches/.test(githubEdge) && /commits/.test(githubEdge), "GitHub read-only repository actions are incomplete.");
 check(/action === "issues"/.test(githubEdge) && /action === "pull_requests"/.test(githubEdge) && /value="issues"/.test(html) && /value="pull_requests"/.test(html), "GitHub issues or pull request read-only integration is missing.");
 check(/action === "create_branch"/.test(githubEdge) && /action === "create_pull_request"/.test(githubEdge) && /githubWrite/.test(api), "GitHub branch or pull request write action is missing.");
+check(/action === "create_issue"/.test(githubEdge) && /value="create_issue"/.test(html) && /githubIssueFields/.test(html), "GitHub issue creation controls are missing.");
 check(/window\.confirm\(confirmation/.test(html) && /githubBranchFields/.test(html) && /githubPrFields/.test(html), "GitHub write actions lack explicit confirmation or input controls.");
 check(/is_hub_admin_mfa/.test(githubEdge), "GitHub integration is missing MFA admin authorization.");
 check(/file_contents/.test(githubEdge) && /150000/.test(githubEdge), "GitHub read-only text code viewer is missing or lacks size limit.");
