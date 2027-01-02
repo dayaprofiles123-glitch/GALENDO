@@ -28,10 +28,10 @@ language sql
 stable
 security definer
 set search_path = public, auth
-as $
+as $$
   select public.is_hub_admin()
     and coalesce((select auth.jwt()->>'aal'), 'aal1') = 'aal2';
-$;
+$$;
 revoke all on function public.is_hub_admin_mfa() from public;
 grant execute on function public.is_hub_admin_mfa() to authenticated;
 
@@ -179,7 +179,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $$
 begin
   insert into public.hub_activity_logs (event_type, summary, actor_id)
   values (
@@ -192,10 +192,10 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.log_hub_activity() from public;
 
-do $
+do $$
 declare t text;
 begin
   foreach t in array array[
@@ -209,7 +209,7 @@ begin
       t
     );
   end loop;
-end $;
+end $$;
 
 
 create or replace function public.set_updated_at()
