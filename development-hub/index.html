@@ -99,6 +99,20 @@ body.sidebar-collapsed .admin-chip{justify-content:center}
   body.sidebar-collapsed .main{margin-left:0}
 }
 </style>
+<style>
+/* Reliable hamburger control and responsive navigation */
+header .menu-toggle{display:inline-grid!important;place-items:center;visibility:visible!important;opacity:1!important;position:relative;z-index:20;min-width:42px;min-height:42px}
+@media(min-width:761px){
+  .sidebar{transition:transform .22s ease,width .22s ease}
+  body.sidebar-collapsed .sidebar{transform:translateX(-100%);width:252px}
+  body.sidebar-collapsed .main{margin-left:0}
+}
+@media(max-width:760px){
+  .sidebar{transform:translateX(-110%);transition:transform .22s ease;z-index:30}
+  .sidebar.open{transform:translateX(0);box-shadow:20px 0 50px #0005}
+  .main{margin-left:0}
+}
+</style>
 </head>
 <body data-theme="dark">
 <div class="app">
@@ -575,7 +589,7 @@ async function exportData(){
 function resetData(){if(!confirm('Reset this browser prototype to its original sample projects? Your locally added projects and checklist progress will be cleared.'))return;state={projects:seedProjects.map(p=>({...p})),activities:[{text:'Sample workspace data restored',when:new Date().toISOString()}],clients:[],tasks:[],products:[],milestones:[],timeEntries:[],notifications:[],bugs:[],checks:{},roadmapDone:{},theme:state.theme};persist();render();toast('Sample data restored.');}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b){go(b.dataset.page);if(window.innerWidth<=760){$('#sidebar').classList.remove('open');$('#menuToggle').setAttribute('aria-expanded','false');}}});
 $('#themeToggle').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
-$('#menuToggle').onclick=()=>{const button=$('#menuToggle');if(window.innerWidth<=760){const opened=$('#sidebar').classList.toggle('open');button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Close navigation':'Open navigation');}else{const compact=document.body.classList.toggle('sidebar-collapsed');button.setAttribute('aria-expanded',String(!compact));button.setAttribute('aria-label',compact?'Expand navigation':'Collapse navigation');}};
+$('#menuToggle').onclick=()=>{const button=$('#menuToggle');const sidebar=$('#sidebar');if(window.matchMedia('(max-width: 760px)').matches){const opened=sidebar.classList.toggle('open');button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Close navigation':'Open navigation');}else{const collapsed=document.body.classList.toggle('sidebar-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');}};if(window.innerWidth<=760){const opened=$('#sidebar').classList.toggle('open');button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Close navigation':'Open navigation');}else{const compact=document.body.classList.toggle('sidebar-collapsed');button.setAttribute('aria-expanded',String(!compact));button.setAttribute('aria-label',compact?'Expand navigation':'Collapse navigation');}};
 $('#closeModal').onclick=closeModal;$('#cancelModal').onclick=closeModal;
 $('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal();};
 $('#projectForm').onsubmit=async e=>{
