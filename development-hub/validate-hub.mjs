@@ -75,6 +75,10 @@ check(/githubRead/.test(api) && /id="githubAction"/.test(html), "GitHub read-onl
 check(/auth\.getUser\(\)/.test(githubEdge) && /is_hub_admin/.test(githubEdge), "GitHub Edge Function does not enforce admin authorization.");
 check(/GITHUB_APP_PRIVATE_KEY/.test(githubEdge) && /access_tokens/.test(githubEdge), "GitHub App installation token handling is missing.");
 check(/workflow_runs/.test(githubEdge) && /branches/.test(githubEdge) && /commits/.test(githubEdge), "GitHub read-only repository actions are incomplete.");
+check(/file_contents/.test(githubEdge) && /150000/.test(githubEdge), "GitHub read-only text code viewer is missing or lacks size limit.");
+check(/id="githubFilePath"/.test(html) && /action==='file_contents'/.test(html), "GitHub text file viewer UI is missing.");
+check(/log_hub_activity/.test(migration) && /hub_audit_activity/.test(migration), "Automatic append-only audit event triggers are missing.");
+
 check(!/GITHUB_APP_PRIVATE_KEY/.test(config) && !/GITHUB_APP_PRIVATE_KEY/.test(html), "A GitHub private key appears in browser files.");
 check(/\[functions\.github-integration\][\s\S]*verify_jwt = true/.test(readFileSync("supabase/config.toml", "utf8")), "GitHub Edge Function JWT verification is not enabled.");
 
