@@ -34,6 +34,8 @@ check(/AI_PROVIDER/.test(doc) && /parent\/guardian/.test(doc), "AI provider setu
 check(/id="uploadAsset"/.test(html) && /uploadPrivateFile/.test(html), "Private asset upload UI is not connected to the adapter.");
 check(/10 \* 1024 \* 1024/.test(api), "Private uploads do not enforce the 10 MB limit.");
 check(/allowedTypes/.test(api), "Private uploads do not enforce an allow-list of file types.");
+check(/Storage cleanup also failed/.test(api) && /remove\(\[path\]\)/.test(api), "Private upload failures do not attempt storage rollback.");
+check(!/image\/svg\+xml/.test(api), "Active SVG uploads should not be allowed in the private asset uploader.");
 check(/Hub admins read activity logs/.test(migration), "Audit log read-only policy is missing.");
 check(/revoke insert, update, delete on public\.hub_activity_logs from anon, authenticated/i.test(migration), "Authenticated browser roles can modify audit logs.");
 check(/Array\.isArray\(saved\.clients\)/.test(html), "Local demo client records are not restored from browser storage.");
