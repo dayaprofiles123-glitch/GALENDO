@@ -5,7 +5,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 ## Included
 - Admin-only database tables with Row Level Security (RLS).
 - Admin identity check through `public.is_hub_admin()` and a separate `public.is_hub_admin_mfa()` helper for protected operations. All private Hub data tables and private Storage require an authenticated AAL2 session.
-- Workflow tables for projects, tasks, products, clients, test runs, milestones, roadmap progress, notifications and time entries.
+- Workflow tables for projects, tasks, products, clients, bug reports, test runs, milestones, roadmap progress, notifications and time entries. Client records can be linked to a project and store project-scope notes.
 - Project records include target dates, priorities, app/web-app versions, build numbers, release stages and repository/deployment URLs.
 - Private Storage bucket `galendo-hub-private`.
 - AI Edge Function that verifies the signed-in user and admin membership before calling an OpenAI-compatible provider.
@@ -34,6 +34,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - GitHub App actions are not available until the App is installed and its server-side secrets are configured.
 - MFA enrollment requires a compatible authenticator app and a live Supabase admin session. Once enrolled, protected data and Edge Functions require a verified AAL2 session.
 - App Store / Play Store publishing is not automated by the Hub; release status is tracked only.
+- Bug reports are stored in `hub_bugs` with severity, reproduction steps, status and project link.
 - This setup is a starting implementation, not a completed security audit or production launch.
 
 ## Local preview
