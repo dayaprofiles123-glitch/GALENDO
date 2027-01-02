@@ -30,7 +30,9 @@
   }
   const tables = {
     projects: "hub_projects", tasks: "hub_tasks", clients: "hub_clients",
-    products: "hub_products", assets: "hub_assets", tests: "hub_test_runs"
+    products: "hub_products", assets: "hub_assets", tests: "hub_test_runs",
+    roadmap: "hub_roadmap_progress", notifications: "hub_notifications",
+    timeEntries: "hub_time_entries", milestones: "hub_project_milestones"
   };
   const api = {
     configured: () => Boolean(cfg.url && cfg.anonKey && window.supabase?.createClient),
@@ -79,6 +81,25 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "AI request failed.");
       return result.reply;
+    },
+    saveRoadmapItem: async (phaseIndex, itemIndex, itemText, completed) => {
+      const supabase = await requireAdmin();
+      return checked(await supabase.from("hub_roadmap_progress").upsert({
+        phase_index: phaseIndex, item_index: itemIndex, item_text: itemText,
+        completed: Boolean(completed), updated_at: new Date().toISOString()
+      }, { onConflict: "phase_index,item_index" }).select().single());
+    },
+    createSignedAssetUrl: async (storagePath) => {
+      const supabase = await requireAdmin();
+      const { data, error } = await supabase.storage.from("galendo-hub-private").createSignedUrl(storagePath, 60);
+      if (error) throw new Error(error.message);
+      return data.signedUrl;
+    },
+    removeAsset: async (id, storagePath) => {
+      const supabase = await requireAdmin();
+      const { error: storageError } = await supabase.storage.from("galendo-hub-private").remove([storagePath]);
+      if (storageError) throw new Error(storageError.message);
+      return checked(await supabase.from("hub_assets").delete().eq("id", id));
     },
     uploadPrivateFile: async (file, projectId) => {
       if (!file || typeof file.size !== "number" || file.size < 1) throw new Error("Choose a non-empty file.");
