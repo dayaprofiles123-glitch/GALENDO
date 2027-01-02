@@ -104,7 +104,7 @@ const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<
 check(inlineScripts.length > 0, "No inline application scripts were found.");
 inlineScripts.forEach((match, index) => {
   try { new vm.Script(match[1], { filename: `index-inline-${index + 1}.js` }); }
-  catch (error) { failures.push(`Inline script ${index + 1} has a syntax error: ${error.message}`); }
+  catch (error) { failures.push(`Inline script ${index + 1} has a syntax error: ${error.stack || error.message}`); }
 });
 try { new vm.Script(api, { filename: "hub-api.js" }); }
 catch (error) { failures.push(`Backend adapter syntax error: ${error.message}`); }
