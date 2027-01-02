@@ -26,6 +26,7 @@ check(/is_hub_admin_mfa/.test(edge) && /is_hub_admin_mfa/.test(githubEdge), "AI 
 check(/getAuthenticatorAssuranceLevel/.test(html) && /hubMfaVerify/.test(html), "Sign-in does not enforce authenticator challenges.");
 check(/galendo-hub-private/i.test(migration), "Private storage bucket is missing.");
 check(/auth\.getUser\(\)/.test(edge), "AI Edge Function does not validate the signed-in user.");
+check(/SUPABASE_PUBLISHABLE_KEYS/.test(edge) && /SUPABASE_PUBLISHABLE_KEYS/.test(githubEdge), "Edge Functions do not support Supabase publishable key environment variables.");
 check(/is_hub_admin/.test(edge), "AI Edge Function does not verify admin membership.");
 check(/AI_PROVIDER_API_KEY/.test(edge), "AI provider secret is not read server-side.");
 check(/anthropic-version/.test(edge) && /api\.anthropic\.com\/v1\/messages/.test(edge) && /api\.openai\.com\/v1\/chat\/completions/.test(edge), "OpenAI and Anthropic provider adapters are incomplete.");
