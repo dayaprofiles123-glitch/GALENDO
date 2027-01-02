@@ -117,8 +117,9 @@ async function githubRequest(path: string, token: string, method = "GET", body?:
 Deno.serve(async (req: Request) => {
   const allowedOrigin = Deno.env.get("HUB_APP_ORIGIN") || "";
   const origin = req.headers.get("Origin") || "";
-  if (allowedOrigin && origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403);
-  const corsOrigin = allowedOrigin || origin || "*";
+  if (!allowedOrigin) return json({ error: "HUB_APP_ORIGIN must be configured on the server." }, 503);
+  if (!origin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403);
+  const corsOrigin = allowedOrigin;
 
   if (req.method === "OPTIONS") return json({ ok: true }, 200, corsOrigin);
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, corsOrigin);
