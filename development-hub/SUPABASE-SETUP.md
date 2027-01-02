@@ -5,6 +5,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 ## Included
 - Admin-only database tables with Row Level Security (RLS).
 - Admin membership check through `public.is_hub_admin()`.
+- Workflow tables for projects, tasks, products, clients, test runs, milestones, roadmap progress, notifications and time entries.
 - Private Storage bucket `galendo-hub-private`.
 - AI Edge Function that verifies the signed-in user and admin membership before calling an OpenAI-compatible provider.
 - Browser config file containing placeholders only.
@@ -23,6 +24,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - This repository's GitHub Pages site is static hosting. It cannot safely store server secrets or run the Edge Function.
 - The Edge Function must be deployed in Supabase; it is not deployed by publishing this repository.
 - GitHub repository access is not implemented here. Use a GitHub App or OAuth flow with narrowly scoped permissions; never paste a personal access token into the Hub.
+- Cloud roadmap progress, test history and time-entry screens require this migration to be run before they can save records.
 - AI calls are not available until a provider endpoint/model/key is configured.
 - This setup is a starting implementation, not a completed security audit or production launch.
 
