@@ -43,6 +43,11 @@ create table if not exists public.hub_projects (
   status text not null default 'planning' check (status in ('planning','in_progress','on_hold','completed')),
   priority text not null default 'medium' check (priority in ('low','medium','high','urgent')),
   target_date date,
+  app_version text not null default '0.1.0',
+  build_number integer not null default 1 check (build_number >= 1),
+  release_status text not null default 'development' check (release_status in ('development','internal_testing','beta','submitted','released','rejected')),
+  repository_url text not null default '',
+  deployment_url text not null default '',
   created_by uuid not null default auth.uid() references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
