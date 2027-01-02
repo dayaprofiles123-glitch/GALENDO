@@ -96,6 +96,24 @@
       const supabase = await requireAdmin();
       return checked(await supabase.from(table).delete().eq("id", id));
     },
+    githubWrite: async (action, payload = {}) => {
+      const supabase = await requireAdmin();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error("Please sign in.");
+      const base = cfg.functionsBaseUrl || (cfg.url + "/functions/v1");
+      const response = await fetch(base + "/github-integration", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + sessionData.session.access_token,
+          "apikey": cfg.anonKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "GitHub write action failed.");
+      return result;
+    },
     githubRead: async (action, repository = "", limit = 15, path = "") => {
       const supabase = await requireAdmin();
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
