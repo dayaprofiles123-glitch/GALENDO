@@ -1,0 +1,31 @@
+name: GALENDO Development Hub Validation
+
+on:
+  push:
+    branches:
+      - feature/galendo-development-hub-v1
+    paths:
+      - "development-hub/**"
+      - "supabase/**"
+      - ".github/workflows/hub-validation.yml"
+  pull_request:
+    paths:
+      - "development-hub/**"
+      - "supabase/**"
+      - ".github/workflows/hub-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Hub code and security scaffolding
+        run: node development-hub/validate-hub.mjs
