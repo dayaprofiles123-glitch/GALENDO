@@ -32,7 +32,7 @@
     projects: "hub_projects", tasks: "hub_tasks", clients: "hub_clients",
     products: "hub_products", assets: "hub_assets", tests: "hub_test_runs",
     bugs: "hub_bugs", roadmap: "hub_roadmap_progress", notifications: "hub_notifications",
-    timeEntries: "hub_time_entries", milestones: "hub_project_milestones"
+    timeEntries: "hub_time_entries", milestones: "hub_project_milestones", auditLogs: "hub_activity_logs"
   };
   const api = {
     configured: () => Boolean(cfg.url && cfg.anonKey && window.supabase?.createClient),
