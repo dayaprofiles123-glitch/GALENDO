@@ -15,7 +15,7 @@ The Hub frontend and backend scaffolding include:
 - Roadmap progress, notifications, development time entries, CSV export and dashboard audit-log views.
 - Private asset upload/list/open/delete code paths, with a 10 MB size cap, a restricted file-type list that excludes active SVG files, and a cleanup attempt if metadata creation fails after upload.
 - Admin authentication gate, TOTP MFA setup, password reset/change controls, read-only backend readiness diagnostics and MFA-gated protected data policies.
-- JSON exports and a browser-local preview/cache mode.
+- JSON exports and a browser-local preview mode. Once cloud mode is active, localStorage is scrubbed to UI preferences and demo-checklist state only; private cloud records are not cached there.
 - AI Assistant interface and server-side provider adapters for OpenAI and Anthropic. API credentials are server-side only.
 - GitHub App read views (repositories, branches, commits, workflow runs, issues, PRs and text-file browsing) plus confirmed, MFA-protected branch creation, issue creation and PR creation.
 
