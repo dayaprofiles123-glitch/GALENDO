@@ -370,14 +370,24 @@ $('#themeToggle').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
 $('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');
 $('#closeModal').onclick=closeModal;$('#cancelModal').onclick=closeModal;
 $('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal();};
-$('#projectForm').onsubmit=e=>{
+$('#projectForm').onsubmit=async e=>{
  e.preventDefault();
  const data={name:$('#projectName').value.trim(),type:$('#projectType').value,desc:$('#projectDesc').value.trim(),status:$('#projectStatus')?.value||'Planning'};
  if(!data.name){toast('A project title is required.');return;}
- const wasEditing=Boolean(editingId);
- if(wasEditing){const p=state.projects.find(x=>x.id===editingId);if(p)Object.assign(p,data);logActivity('Project updated: '+data.name);}
- else{state.projects.unshift({id:'p'+Date.now(),...data,priority:'Medium',createdAt:new Date().toISOString()});logActivity('Project created: '+data.name);}
- persist();closeModal();e.target.reset();render();toast(wasEditing?'Project updated.':'Project created.');
+ const wasEditing=Boolean(editingId),api=window.GALENDO_HUB_API;
+ try{
+  if(api?.configured()&&state.backendMode){
+   const saved=wasEditing?await api.update('projects',editingId,toDbProject(data)):await api.create('projects',toDbProject(data));
+   const mapped=fromDbProject(saved);
+   if(wasEditing)state.projects=state.projects.map(p=>p.id===editingId?mapped:p);else state.projects.unshift(mapped);
+  }else if(wasEditing){
+   const p=state.projects.find(x=>x.id===editingId);if(p)Object.assign(p,data);
+  }else{
+   state.projects.unshift({id:'p'+Date.now(),...data,priority:'Medium',createdAt:new Date().toISOString()});
+  }
+  logActivity((wasEditing?'Project updated: ':'Project created: ')+data.name);
+  persist();closeModal();e.target.reset();render();toast(wasEditing?'Project updated.':'Project created.');
+ }catch(error){toast('Could not save project: '+(error.message||'Check the backend connection.'));}
 };
 $('#closeDetail').onclick=()=>$('#detailBackdrop').classList.remove('open');
 $('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBackdrop').classList.remove('open');};
