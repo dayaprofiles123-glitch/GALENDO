@@ -145,7 +145,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
    msg.textContent='This account is not approved as a Hub administrator.';
    return;
   }
-  gate.classList.remove('visible');if(app)app.inert=false;
+  gate.classList.remove('visible');if(app)app.inert=false;window.dispatchEvent(new Event('galendo-hub-auth-ready'));
   let out=document.getElementById('hubSignOut');
   if(!out){out=document.createElement('button');out.id='hubSignOut';out.type='button';out.textContent='Sign out';document.querySelector('.sidebar')?.appendChild(out);}
   out.onclick=async()=>{await client.auth.signOut();gate.classList.add('visible');if(app)app.inert=true;};
@@ -194,6 +194,9 @@ function logActivity(text){state.activities.unshift({text,when:new Date().toISOS
 function formatDate(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(value));}catch(e){return value||'—';}}
 function relativeDate(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Recently';return d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});}
 function statusClass(s){return ['Planning','On hold'].includes(s)?'status plan':s==='Completed'?'status done':'status';}
+function toDbProject(p){const types={'Website':'website','Web App':'web_app','Internal Product':'internal_product','Mobile App':'other'};const statuses={'Planning':'planning','In Progress':'in_progress','On hold':'on_hold','Completed':'completed'};return {name:p.name,project_type:types[p.type]||'other',description:p.desc||'',status:statuses[p.status]||'planning',priority:String(p.priority||'Medium').toLowerCase()};}
+function fromDbProject(p){const types={website:'Website',web_app:'Web App',internal_product:'Internal Product',android_app:'Mobile App',ios_app:'Mobile App',other:'Other'};const statuses={planning:'Planning',in_progress:'In Progress',on_hold:'On hold',completed:'Completed'};return {id:p.id,name:p.name,type:types[p.project_type]||'Other',desc:p.description||'',status:statuses[p.status]||'Planning',priority:(p.priority||'medium').replace(/^./,x=>x.toUpperCase()),createdAt:p.created_at||new Date().toISOString()};}
+async function loadCloudProjects(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{const rows=await api.list('projects',{limit:200});state.projects=rows.map(fromDbProject);state.backendMode=true;render();toast('Projects loaded from secure cloud storage.');}catch(error){toast('Cloud project loading failed: '+(error.message||'Check Supabase setup.'));}}
 function projectIcon(type){return type==='Mobile App'?'▣':type==='Website'?'◎':type==='Web App'?'⌘':'◇';}
 function projectCard(p){
  return '<article class="project project-action" data-project="'+esc(p.id)+'" tabindex="0" role="button" aria-label="Open '+esc(p.name)+'"><div class="project-icon">'+projectIcon(p.type)+'</div><div class="project-info"><b>'+esc(p.name)+'</b><small>'+esc(p.type)+' · '+esc(p.desc||'No overview added')+'</small></div><span class="'+statusClass(p.status)+'">'+esc(p.status)+'</span></article>';
@@ -348,7 +351,7 @@ function showProject(id){
  $('#detailBody').innerHTML='<div class="detail-meta"><span class="tag">'+esc(p.type)+'</span><span class="'+statusClass(p.status)+'">'+esc(p.status)+'</span><span class="tag">'+esc(p.priority||'Normal')+' priority</span></div><p>'+esc(p.desc||'No project overview added.')+'</p><p class="sub">Created: '+formatDate(p.createdAt)+'</p><div class="actions"><button class="primary" id="editThisProject">Edit project</button><button class="secondary" id="deleteThisProject">Delete project</button></div>';
  $('#detailBackdrop').classList.add('open');
  $('#editThisProject').onclick=()=>{$('#detailBackdrop').classList.remove('open');openProjectModal(p);};
- $('#deleteThisProject').onclick=()=>{if(confirm('Delete “'+p.name+'” from this browser prototype?')){state.projects=state.projects.filter(x=>x.id!==id);logActivity('Project deleted: '+p.name);$('#detailBackdrop').classList.remove('open');render();toast('Project deleted from this browser.');}};
+ $('#deleteThisProject').onclick=async()=>{if(!confirm('Delete “'+p.name+'”? This action cannot be undone.'))return;try{const api=window.GALENDO_HUB_API;if(api?.configured()&&state.backendMode)await api.remove('projects',id);state.projects=state.projects.filter(x=>x.id!==id);logActivity('Project deleted: '+p.name);$('#detailBackdrop').classList.remove('open');render();toast(state.backendMode?'Project deleted from cloud.':'Project deleted from this browser.');}catch(error){toast('Delete failed: '+(error.message||'Please try again.'));}};
 }
 function makeBrief(){
  const goal=$('#briefGoal').value.trim(),audience=$('#briefAudience').value.trim(),features=$('#briefFeatures').value.trim();
@@ -380,6 +383,10 @@ $('#closeDetail').onclick=()=>$('#detailBackdrop').classList.remove('open');
 $('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBackdrop').classList.remove('open');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#detailBackdrop').classList.remove('open');$('#sidebar').classList.remove('open');}});
 document.body.dataset.theme=state.theme;
+$('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
+window.addEventListener('galendo-hub-auth-ready',loadCloudProjects);
+render();
+if(window.GALENDO_HUB_API?.configured()&&!document.getElementById('hubAuthGate')?.classList.contains('visible'))loadCloudProjects();
 $('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
 render();
 </script>
