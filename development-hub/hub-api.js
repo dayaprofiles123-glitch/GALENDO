@@ -35,6 +35,44 @@
     timeEntries: "hub_time_entries", milestones: "hub_project_milestones", auditLogs: "hub_activity_logs"
   };
   const api = {
+    checkReadiness: async () => {
+      const supabase = getClient();
+      const checks = [];
+      const add = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detail: String(detail || "") });
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) {
+        add("Admin session", false, "Sign in to the Hub administrator account.");
+        return { checks, checkedAt: new Date().toISOString() };
+      }
+      add("Admin session", true, "A Supabase session is active.");
+      const { data: admin, error: adminError } = await supabase.rpc("is_hub_admin");
+      add("Hub administrator approval", !adminError && admin === true, adminError ? adminError.message : (admin ? "Account is on the Hub admin allow-list." : "This account is not listed in hub_admins."));
+      if (adminError || admin !== true) return { checks, checkedAt: new Date().toISOString() };
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const aal2 = !assuranceError && assurance?.currentLevel === "aal2";
+      add("Verified MFA session (AAL2)", aal2, assuranceError ? assuranceError.message : ("Current: " + (assurance?.currentLevel || "unknown") + "; next: " + (assurance?.nextLevel || "unknown")));
+      if (!aal2) {
+        add("Protected database and storage", false, "Verify the TOTP authenticator challenge, then run this check again.");
+        return { checks, checkedAt: new Date().toISOString() };
+      }
+      const { data: mfaAdmin, error: mfaAdminError } = await supabase.rpc("is_hub_admin_mfa");
+      add("MFA admin policy", !mfaAdminError && mfaAdmin === true, mfaAdminError ? mfaAdminError.message : (mfaAdmin ? "MFA administrator policy accepted the session." : "The current session is not accepted by the MFA admin policy."));
+      const tables = [
+        ["Projects","hub_projects"],["Tasks","hub_tasks"],["Clients","hub_clients"],
+        ["Products","hub_products"],["Private asset records","hub_assets"],
+        ["Test runs","hub_test_runs"],["Bug reports","hub_bugs"],
+        ["Project milestones","hub_project_milestones"],["Roadmap progress","hub_roadmap_progress"],
+        ["Notifications","hub_notifications"],["Time entries","hub_time_entries"],
+        ["Audit log","hub_activity_logs"]
+      ];
+      for (const [label, table] of tables) {
+        const { error } = await supabase.from(table).select("id", { head: true, count: "exact" }).limit(1);
+        add(label + " table", !error, error ? error.message : "Table is reachable under the current admin policies.");
+      }
+      const { data: objects, error: storageError } = await supabase.storage.from("galendo-hub-private").list("", { limit: 1 });
+      add("Private file storage", !storageError && Array.isArray(objects), storageError ? storageError.message : "Private storage bucket is reachable.");
+      return { checks, checkedAt: new Date().toISOString() };
+    },
     configured: () => Boolean(cfg.url && cfg.anonKey && window.supabase?.createClient),
     signIn: async (email, password) => checked(await getClient().auth.signInWithPassword({ email, password })),
     signOut: async () => checked(await getClient().auth.signOut()),
