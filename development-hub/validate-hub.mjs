@@ -6,6 +6,7 @@ const api = readFileSync("development-hub/hub-api.js", "utf8");
 const config = readFileSync("development-hub/supabase-config.js", "utf8");
 const migration = readFileSync("supabase/migrations/20270101010100_galendo_hub_schema.sql", "utf8");
 const edge = readFileSync("supabase/functions/ai-assistant/index.ts", "utf8");
+const githubEdge = readFileSync("supabase/functions/github-integration/index.ts", "utf8");
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
@@ -43,6 +44,21 @@ check(/create\('clients'/.test(html) && /remove\('clients'/.test(html), "Client 
 check(/create\('products'/.test(html) && /remove\('products'/.test(html), "Product cloud create/delete is not wired.");
 check(/create\('tasks'/.test(html) && /update\('tasks'/.test(html) && /remove\('tasks'/.test(html), "Task cloud CRUD is not wired.");
 check(/loadCloudProjects/.test(html) && /loadCloudClients/.test(html) && /loadCloudProducts/.test(html) && /loadCloudTasks/.test(html), "Cloud module loaders are missing.");
+check(/data-milestone-delete/.test(html) && /loadProjectMilestones/.test(html), "Project milestone management is missing.");
+check(/priority text not null default 'medium'/.test(migration) && /newTaskPriority/.test(html), "Task priority is not persisted or exposed.");
+check(/projectTargetDate/.test(html) && /target_date/.test(migration), "Project target-date controls are missing.");
+check(/id="timeEntryList"/.test(html) && /create\('timeEntries'/.test(html), "Time entry history is missing.");
+check(/data-notification-read/.test(html) && /create\('notifications'/.test(html), "Notification create/read controls are missing.");
+check(/Array\.isArray\(saved\.notifications\)/.test(html) && /Array\.isArray\(saved\.timeEntries\)/.test(html), "Local reminder or time-entry persistence is missing.");
+check(/listMfaFactors/.test(api) && /verifyMfaFactor/.test(api) && /id="enrollMfa"/.test(html), "Admin MFA controls are missing.");
+check(/changePassword/.test(api) && /id="changeAdminPassword"/.test(html), "Admin password update control is missing.");
+check(/githubRead/.test(api) && /id="githubAction"/.test(html), "GitHub read-only connection UI is missing.");
+check(/auth\.getUser\(\)/.test(githubEdge) && /is_hub_admin/.test(githubEdge), "GitHub Edge Function does not enforce admin authorization.");
+check(/GITHUB_APP_PRIVATE_KEY/.test(githubEdge) && /access_tokens/.test(githubEdge), "GitHub App installation token handling is missing.");
+check(/workflow_runs/.test(githubEdge) && /branches/.test(githubEdge) && /commits/.test(githubEdge), "GitHub read-only repository actions are incomplete.");
+check(!/GITHUB_APP_PRIVATE_KEY/.test(config) && !/GITHUB_APP_PRIVATE_KEY/.test(html), "A GitHub private key appears in browser files.");
+check(/\[functions\.github-integration\][\s\S]*verify_jwt = true/.test(readFileSync("supabase/config.toml", "utf8")), "GitHub Edge Function JWT verification is not enabled.");
+
 
 const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
 check(inlineScripts.length > 0, "No inline application scripts were found.");
