@@ -224,7 +224,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const STORE = 'galendoHubPrototype_v2';
 const seedProjects = [
  {id:'p1',name:'GALENDO Website',type:'Website',desc:'Parent brand website and digital presence.',status:'In Progress',priority:'High',createdAt:'2027-01-01'},
- {id:'p2',name:'KITAB-GHAR',type:'Web App',desc:'Digital reading platform concept.',status:'Planning',priority:'High',createdAt:'2027-01-01'},
+ {id:'p2',name:'KITAB-GHAR',type:'Web App',desc:'Digital reading platform concept.',status:'Completed',priority:'High',createdAt:'2027-01-01'},
  {id:'p3',name:'Development Hub',type:'Internal Product',desc:'Private workspace for GALENDO development projects.',status:'Planning',priority:'Medium',createdAt:'2027-01-01'}
 ];
 const pageNames = {roadmap:'Development Roadmap',dashboard:'Overview',allprojects:'All Projects',doneprojects:'Done Projects',assistant:'AI Studio',websites:'Web Projects',apps:'App Projects',products:'Product Lab',tasks:'Task Manager',files:'Assets & Code',testing:'Quality Lab',clients:'Client Workspace',analytics:'Insights',settings:'Preferences',integrations:'Integrations'};
@@ -235,8 +235,8 @@ function loadState(){
  try{
   const saved=JSON.parse(localStorage.getItem(STORE)||'null');
   if(saved && Array.isArray(saved.projects)) {
-   const previewProjects = saved.cloudCacheCleared && !window.GALENDO_HUB_API?.configured()
-     ? seedProjects.map(p=>({...p})) : saved.projects;
+   const previewProjects = (saved.cloudCacheCleared && !window.GALENDO_HUB_API?.configured()
+     ? seedProjects.map(p=>({...p})) : saved.projects).map(p=>String(p.name||'').trim().toLowerCase()==='kitab-ghar'?{...p,status:'Completed'}:p);
    return {projects:previewProjects,activities:Array.isArray(saved.activities)?saved.activities:[],clients:Array.isArray(saved.clients)?saved.clients:[],tasks:Array.isArray(saved.tasks)?saved.tasks:[],products:Array.isArray(saved.products)?saved.products:[],milestones:Array.isArray(saved.milestones)?saved.milestones:[],timeEntries:Array.isArray(saved.timeEntries)?saved.timeEntries:[],notifications:Array.isArray(saved.notifications)?saved.notifications:[],bugs:Array.isArray(saved.bugs)?saved.bugs:[],checks:saved.checks||{},roadmapDone:saved.roadmapDone||{},theme:saved.theme||'dark'};
   }
  }catch(e){}
