@@ -29,7 +29,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - This repository's GitHub Pages site is static hosting. It cannot safely store server secrets or run the Edge Function.
 - The Edge Function must be deployed in Supabase; it is not deployed by publishing this repository.
 - GitHub access is read-only in this version. See `development-hub/GITHUB-APP-SETUP.md`; branch creation, commits and pull requests are not enabled. Never paste a personal access token into the Hub.
-- Cloud roadmap progress, test history and time-entry screens require this migration to be run before they can save records.
+- Cloud roadmap progress, test history, bug reports and time-entry screens require this migration to be run before they can save records. The Analytics page can export recorded work as CSV.
 - AI calls are not available until a provider endpoint/model/key is configured.
 - GitHub App actions are not available until the App is installed and its server-side secrets are configured.
 - MFA enrollment requires a compatible authenticator app and a live Supabase admin session. Once enrolled, protected data and Edge Functions require a verified AAL2 session.
