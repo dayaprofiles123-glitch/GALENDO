@@ -31,7 +31,7 @@
   const tables = {
     projects: "hub_projects", tasks: "hub_tasks", clients: "hub_clients",
     products: "hub_products", assets: "hub_assets", tests: "hub_test_runs",
-    roadmap: "hub_roadmap_progress", notifications: "hub_notifications",
+    bugs: "hub_bugs", roadmap: "hub_roadmap_progress", notifications: "hub_notifications",
     timeEntries: "hub_time_entries", milestones: "hub_project_milestones"
   };
   const api = {
