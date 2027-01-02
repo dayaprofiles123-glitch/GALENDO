@@ -1,6 +1,6 @@
-# GALENDO Development Hub — GitHub App setup (read-only)
+# GALENDO Development Hub — GitHub App setup
 
-The Hub's GitHub panel uses a GitHub App through a Supabase Edge Function. It does not store a GitHub token in browser storage and it does not push commits, create branches, open pull requests, or modify repositories.
+The Hub's GitHub panel uses a GitHub App through a Supabase Edge Function. It does not store a GitHub token in browser storage. Limited write actions are available only after explicit confirmation and admin MFA.
 
 ## Required GitHub App permissions
 
@@ -8,12 +8,12 @@ Create the App from the GitHub owner account that controls the repositories. Hav
 
 Set repository permissions to:
 - Metadata: Read-only (required by GitHub)
-- Contents: Read-only (for branch and commit lists)
+- Contents: Read-only for browsing, or **Read and write** only if branch creation is needed
 - Actions: Read-only (for workflow run status)
 - Issues: Read-only (for issue lists)
-- Pull requests: Read-only (for pull request lists)
+- Pull requests: Read-only for lists, or **Read and write** only if creating PRs is needed
 
-Do not grant Contents write, Actions write, Administration, or other write permissions for this first version. Install the App only on the repositories that the Hub needs to inspect.
+Do not grant Actions write, Administration, or unrelated write permissions. If only browsing, keep Contents and Pull requests read-only. For branch creation, Contents write is required; for PR creation, Pull requests write is required. Have a parent/guardian review permission changes before installation. Install the App only on the repositories that the Hub needs to inspect.
 
 ## Supabase server secrets
 
@@ -33,9 +33,11 @@ Also ensure the Supabase Edge Function has its built-in `SUPABASE_URL` and `SUPA
 - List recent commits in one repository.
 - List recent GitHub Actions workflow runs in one repository.
 - List repository issues and pull requests (read-only).
+- Create a new branch from an existing branch (requires Contents write).
+- Create a draft or regular pull request between two branches (requires Pull requests write).
 
 The GitHub App installation token is generated on the server for each request and is never returned to the browser. Every request checks the user's Supabase session and `public.is_hub_admin()`.
 
 ## Not included yet
 
-Write operations are deliberately not available. Branch creation, code updates, pull requests, deployment triggers, webhook events, repository file browsing, and per-user GitHub account linking need a separate permission review and security test before they are enabled.
+Not included: direct code-file commits/updates, PR merging/review submission, issue creation/editing, workflow dispatch, deployment triggers, webhooks and per-user OAuth. Branch creation and PR creation are limited to explicit, confirmed admin actions; no branch deletion or merge action is exposed.
