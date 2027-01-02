@@ -1,18 +1,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 function getSupabasePublishableKey(): string {
-  const legacy = Deno.env.get("SUPABASE_ANON_KEY") || "";
-  if (legacy) return legacy;
   const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "";
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const preferred = parsed.default;
     if (typeof preferred === "string" && preferred) return preferred;
     const first = Object.values(parsed).find((value) => typeof value === "string" && value);
-    return typeof first === "string" ? first : "";
+    if (typeof first === "string") return first;
   } catch {
-    return "";
+    // Fall back to the legacy key during Supabase's API-key migration.
   }
+  return Deno.env.get("SUPABASE_ANON_KEY") || "";
 }
 
 const GH_API = "https://api.github.com";
