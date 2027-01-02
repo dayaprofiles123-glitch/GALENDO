@@ -42,6 +42,37 @@
       const supabase = await requireAdmin();
       return checked(await supabase.auth.getUser());
     },
+    changePassword: async (password) => {
+      if (typeof password !== "string" || password.length < 12) throw new Error("Use at least 12 characters for the new password.");
+      const supabase = await requireAdmin();
+      return checked(await supabase.auth.updateUser({ password }));
+    },
+    requestPasswordReset: async (email) => {
+      if (!email || typeof email !== "string") throw new Error("Enter the admin email address.");
+      return checked(await getClient().auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      }));
+    },
+    listMfaFactors: async () => {
+      const supabase = await requireAdmin();
+      return checked(await supabase.auth.mfa.listFactors());
+    },
+    enrollMfaFactor: async () => {
+      const supabase = await requireAdmin();
+      return checked(await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "GALENDO Development Hub"
+      }));
+    },
+    verifyMfaFactor: async (factorId, code) => {
+      const supabase = await requireAdmin();
+      const challenge = checked(await supabase.auth.mfa.challenge({ factorId }));
+      return checked(await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code: String(code).trim() }));
+    },
+    removeMfaFactor: async (factorId) => {
+      const supabase = await requireAdmin();
+      return checked(await supabase.auth.mfa.unenroll({ factorId }));
+    },
     list: async (kind, options = {}) => {
       const table = tables[kind]; if (!table) throw new Error("Unknown record type.");
       const supabase = await requireAdmin();
