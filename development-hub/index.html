@@ -100,6 +100,18 @@ body.sidebar-collapsed .admin-chip{justify-content:center}
 }
 </style>
 <style>
+/* Accessible responsive navigation and scrollable sidebar */
+.sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;min-height:0}
+.sidebar::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:20px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.brand,.nav-label,.nav,.sidebar-bottom{flex-shrink:0}
+.sidebar-bottom{margin-top:18px}
+.nav-backdrop{display:none}
+@media(max-width:760px){
+  .nav-backdrop.open{display:block;position:fixed;inset:0;border:0;border-radius:0;background:#02081799;z-index:25;cursor:default}
+  .sidebar{z-index:30}
+}
 /* Reliable hamburger control and responsive navigation */
 header .menu-toggle{display:inline-grid!important;place-items:center;visibility:visible!important;opacity:1!important;position:relative;z-index:20;min-width:42px;min-height:42px}
 @media(min-width:761px){
@@ -140,6 +152,7 @@ header .menu-toggle{display:inline-grid!important;place-items:center;visibility:
   </nav>
   <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">A</div><div class="admin-meta"><b>Workspace Preview</b><small>Private · Concept build</small></div></div></div>
 </aside>
+<button class="nav-backdrop" id="navBackdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
 <main class="main">
 <header class="topbar">
   <div style="display:flex;align-items:center;gap:12px"><button class="icon-btn menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" title="Toggle navigation">☰</button><div class="crumb">Workspace <span style="color:var(--muted)">/</span> <b id="crumb">Dashboard</b></div></div>
@@ -587,9 +600,11 @@ async function exportData(){
  }catch(error){toast('Workspace export failed: '+(error.message||'Check storage and admin access.'));}
 }
 function resetData(){if(!confirm('Reset this browser prototype to its original sample projects? Your locally added projects and checklist progress will be cleared.'))return;state={projects:seedProjects.map(p=>({...p})),activities:[{text:'Sample workspace data restored',when:new Date().toISOString()}],clients:[],tasks:[],products:[],milestones:[],timeEntries:[],notifications:[],bugs:[],checks:{},roadmapDone:{},theme:state.theme};persist();render();toast('Sample data restored.');}
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b){go(b.dataset.page);if(window.innerWidth<=760){$('#sidebar').classList.remove('open');$('#menuToggle').setAttribute('aria-expanded','false');}}});
+function closeMobileNavigation(){const sidebar=$('#sidebar');const button=$('#menuToggle');const backdrop=$('#navBackdrop');sidebar.classList.remove('open');backdrop.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open navigation');}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b){go(b.dataset.page);if(window.matchMedia('(max-width: 760px)').matches)closeMobileNavigation();}});
 $('#themeToggle').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');
-$('#menuToggle').onclick=()=>{const button=$('#menuToggle');const sidebar=$('#sidebar');if(window.matchMedia('(max-width: 760px)').matches){const opened=sidebar.classList.toggle('open');button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Close navigation':'Open navigation');}else{const collapsed=document.body.classList.toggle('sidebar-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');}};
+$('#menuToggle').onclick=()=>{const button=$('#menuToggle');const sidebar=$('#sidebar');if(window.matchMedia('(max-width: 760px)').matches){const opened=sidebar.classList.toggle('open');$('#navBackdrop').classList.toggle('open',opened);button.setAttribute('aria-expanded',String(opened));button.setAttribute('aria-label',opened?'Close navigation':'Open navigation');}else{const collapsed=document.body.classList.toggle('sidebar-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');}};
+$('#navBackdrop').onclick=closeMobileNavigation;
 $('#closeModal').onclick=closeModal;$('#cancelModal').onclick=closeModal;
 $('#modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal();};
 $('#projectForm').onsubmit=async e=>{
@@ -613,7 +628,7 @@ $('#projectForm').onsubmit=async e=>{
 };
 $('#closeDetail').onclick=()=>$('#detailBackdrop').classList.remove('open');
 $('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBackdrop').classList.remove('open');};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#detailBackdrop').classList.remove('open');$('#sidebar').classList.remove('open');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#detailBackdrop').classList.remove('open');closeMobileNavigation();}});
 document.body.dataset.theme=state.theme;
 $('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
 window.addEventListener('galendo-hub-auth-ready',()=>{loadCloudProjects();loadCloudClients();loadCloudProducts();loadCloudTasks();loadCloudRoadmap();loadCloudBugs();loadCloudAuditLogs();});
