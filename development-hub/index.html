@@ -243,6 +243,7 @@ async function loadCloudClients(){const api=window.GALENDO_HUB_API;if(!api?.conf
 async function loadCloudProducts(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{const rows=await api.list('products',{limit:200});state.products=rows;state.backendMode=true;if(current==='products')render();}catch(error){toast('Product loading failed: '+(error.message||'Check backend setup.'));}}
 async function loadCloudTasks(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{state.tasks=await api.list('tasks',{limit:200});state.backendMode=true;if(current==='tasks')render();}catch(error){toast('Task loading failed: '+(error.message||'Check backend setup.'));}}
 async function loadCloudBugs(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{state.bugs=await api.list('bugs',{limit:200});state.backendMode=true;if(current==='testing')render();}catch(error){toast('Bug report loading failed: '+(error.message||'Check backend setup.'));}}
+async function loadCloudAuditLogs(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{state.auditLogs=await api.list('auditLogs',{limit:100});state.backendMode=true;if(current==='dashboard')render();}catch(error){toast('Activity log loading failed: '+(error.message||'Check backend setup.'));}}
 async function loadCloudRoadmap(){const api=window.GALENDO_HUB_API;if(!api?.configured())return;try{const rows=await api.list('roadmap',{limit:500});state.roadmapDone={...(state.roadmapDone||{})};rows.forEach(r=>{state.roadmapDone[r.phase_index+'-'+r.item_index]=Boolean(r.completed);});state.backendMode=true;if(current==='roadmap')render();}catch(error){toast('Roadmap sync failed: '+(error.message||'Check backend setup.'));}}
 function projectIcon(type){return ['Mobile App','Android App','iOS App'].includes(type)?'▣':type==='Website'?'◎':type==='Web App'?'⌘':'◇';}
 function projectCard(p){
@@ -254,7 +255,7 @@ function header(kicker,title,sub,action=''){
 function statCard(label,value,icon,foot){return '<div class="card"><div class="stat-top"><span>'+label+'</span><span class="stat-icon">'+icon+'</span></div><div class="stat-value">'+value+'</div><div class="stat-foot">'+foot+'</div></div>';}
 function dashboard(){
  const total=state.projects.length,active=state.projects.filter(p=>p.status==='In Progress').length,done=state.projects.filter(p=>p.status==='Completed').length,planning=state.projects.filter(p=>p.status==='Planning').length;
- const recent=state.activities.slice(0,5);
+ const recent=state.backendMode&&Array.isArray(state.auditLogs)?state.auditLogs.slice(0,5).map(item=>({text:item.summary||item.event_type,when:item.created_at})):state.activities.slice(0,5);
  const today=new Date().toISOString().slice(0,10),weekAhead=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
  const dueTasks=(state.tasks||[]).filter(t=>t.status!=='done'&&t.due_date&&t.due_date>=today&&t.due_date<=weekAhead).sort((a,b)=>a.due_date.localeCompare(b.due_date));
  return header('YOUR COMMAND CENTER','Build something remarkable.','Plan, organize and move every GALENDO project forward.','<button class="primary" id="newProjectBtn">＋ New Project</button>')+
@@ -499,7 +500,7 @@ $('#detailBackdrop').onclick=e=>{if(e.target.id==='detailBackdrop')$('#detailBac
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('#detailBackdrop').classList.remove('open');$('#sidebar').classList.remove('open');}});
 document.body.dataset.theme=state.theme;
 $('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
-window.addEventListener('galendo-hub-auth-ready',()=>{loadCloudProjects();loadCloudClients();loadCloudProducts();loadCloudTasks();loadCloudRoadmap();loadCloudBugs();});
+window.addEventListener('galendo-hub-auth-ready',()=>{loadCloudProjects();loadCloudClients();loadCloudProducts();loadCloudTasks();loadCloudRoadmap();loadCloudBugs();loadCloudAuditLogs();});
 render();
 if(window.GALENDO_HUB_API?.configured()&&!document.getElementById('hubAuthGate')?.classList.contains('visible'))loadCloudProjects();
 $('#themeToggle').textContent=state.theme==='dark'?'☀':'☾';
