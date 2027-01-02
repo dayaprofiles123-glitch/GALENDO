@@ -21,6 +21,13 @@ check(/galendo-hub-private/i.test(migration), "Private storage bucket is missing
 check(/auth\.getUser\(\)/.test(edge), "AI Edge Function does not validate the signed-in user.");
 check(/is_hub_admin/.test(edge), "AI Edge Function does not verify admin membership.");
 check(/AI_PROVIDER_API_KEY/.test(edge), "AI provider secret is not read server-side.");
+check(/id="uploadAsset"/.test(html) && /uploadPrivateFile/.test(html), "Private asset upload UI is not connected to the adapter.");
+check(/10 \* 1024 \* 1024/.test(api), "Private uploads do not enforce the 10 MB limit.");
+check(/allowedTypes/.test(api), "Private uploads do not enforce an allow-list of file types.");
+check(/Hub admins read activity logs/.test(migration), "Audit log read-only policy is missing.");
+check(/revoke insert, update, delete on public\.hub_activity_logs from anon, authenticated/i.test(migration), "Authenticated browser roles can modify audit logs.");
+check(/Array\.isArray\(saved\.clients\)/.test(html), "Local demo client records are not restored from browser storage.");
+check(/id="clientSearch"/.test(html) && /data-client-delete/.test(html), "Client directory search or delete controls are missing.");
 
 const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
 check(inlineScripts.length > 0, "No inline application scripts were found.");
