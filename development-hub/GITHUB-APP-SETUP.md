@@ -10,7 +10,7 @@ Set repository permissions to:
 - Metadata: Read-only (required by GitHub)
 - Contents: Read-only for browsing, or **Read and write** only if branch creation is needed
 - Actions: Read-only (for workflow run status)
-- Issues: Read-only (for issue lists)
+- Issues: Read-only for lists, or **Read and write** only if issue creation is needed
 - Pull requests: Read-only for lists, or **Read and write** only if creating PRs is needed
 
 Do not grant Actions write, Administration, or unrelated write permissions. If only browsing, keep Contents and Pull requests read-only. For branch creation, Contents write is required; for PR creation, Pull requests write is required. Have a parent/guardian review permission changes before installation. Install the App only on the repositories that the Hub needs to inspect.
@@ -35,6 +35,7 @@ Also ensure the Supabase Edge Function has its built-in `SUPABASE_URL` and `SUPA
 - List repository issues and pull requests (read-only).
 - Create a new branch from an existing branch (requires Contents write).
 - Create a draft or regular pull request between two branches (requires Pull requests write).
+- Create an issue (requires Issues write).
 
 The GitHub App installation token is generated on the server for each request and is never returned to the browser. Every request checks the user's Supabase session and `public.is_hub_admin()`.
 
