@@ -290,7 +290,7 @@ function integrationsPage(){
   ['github','GitHub','Repositories, branches, commits, pull requests, issues and Actions.','GH','GitHub App / OAuth'],
   ['openai','OpenAI / ChatGPT API','Use an approved OpenAI API project for server-side AI features. This does not connect a personal ChatGPT subscription.','AI','Server-side API setup'],
   ['claude','Claude API','Use Anthropic API for AI Assistant features through the secure backend.','C','Server-side API setup'],
-  ['reddit','Reddit','Optional Reddit account connection for approved community research and content workflows.','r/','Reddit OAuth'],
+  ['reddit','Reddit','Paused: API access requires legal eligibility and a review of Reddit’s changing developer programme before any connection is considered.','r/','Paused · legal and platform review'],
   ['supabase','Supabase','Database, private file storage, admin authentication and secure cloud sync.','S','Project URL + public anon key'],
  ];
  return header('CONNECTED SERVICES','Integrations','Connect approved developer and AI services to your private workspace. Connections are not active until their secure setup is completed.')
@@ -304,7 +304,7 @@ function showIntegrationSetup(provider){
   github:'Opening the GitHub tools already included in Assets & Code. Live access still requires a configured GitHub App installation and server-side secrets.',
   openai:'Opening AI Studio. OpenAI API access is separate from a ChatGPT subscription and requires a server-side API key.',
   claude:'Opening AI Studio. Claude API support requires a secure provider adapter and server-side Anthropic API key; it is not connected yet.',
-  reddit:'Reddit OAuth is not implemented yet. The next integration stage must add a registered OAuth app, callback endpoint, minimal scopes, encrypted token storage and disconnect/revocation.',
+  reddit:'Reddit connection is paused. Reddit’s Data API terms require the applicant to be of legal age to form a binding contract, and its developer programme is changing in January–March 2027. A legally authorized adult must review the terms and platform migration before any future integration. This Hub will not ask a minor to register or accept those terms.',
   supabase:'Opening Preferences. Supabase must be configured, migrations applied, admin allow-list created and MFA verified before cloud features can be used.'
  };
  if(destinations[provider]){current=destinations[provider];render();toast(messages[provider]);return;}
