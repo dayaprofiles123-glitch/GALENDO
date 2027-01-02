@@ -83,6 +83,47 @@ create table if not exists public.hub_test_runs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.hub_project_milestones (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.hub_projects(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 180),
+  due_date date,
+  status text not null default 'planned' check (status in ('planned','in_progress','completed','blocked')),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_roadmap_progress (
+  id uuid primary key default gen_random_uuid(),
+  phase_index integer not null check (phase_index between 0 and 12),
+  item_index integer not null check (item_index >= 0),
+  item_text text not null check (char_length(item_text) between 1 and 240),
+  completed boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (phase_index, item_index)
+);
+
+create table if not exists public.hub_notifications (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 160),
+  body text not null default '',
+  notification_type text not null default 'info' check (notification_type in ('info','reminder','warning','success')),
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.hub_time_entries (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid references public.hub_projects(id) on delete set null,
+  task_id uuid references public.hub_tasks(id) on delete set null,
+  minutes integer not null check (minutes between 1 and 1440),
+  note text not null default '',
+  work_date date not null default current_date,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.hub_activity_logs (
   id bigint generated always as identity primary key,
   event_type text not null,
@@ -104,7 +145,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products'] loop
+  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_project_milestones'] loop
     execute format('drop trigger if exists set_updated_at on public.%I', t);
     execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
   end loop;
@@ -117,6 +158,10 @@ alter table public.hub_clients enable row level security;
 alter table public.hub_products enable row level security;
 alter table public.hub_assets enable row level security;
 alter table public.hub_test_runs enable row level security;
+alter table public.hub_project_milestones enable row level security;
+alter table public.hub_roadmap_progress enable row level security;
+alter table public.hub_notifications enable row level security;
+alter table public.hub_time_entries enable row level security;
 alter table public.hub_activity_logs enable row level security;
 
 drop policy if exists "Admins can read own admin record" on public.hub_admins;
@@ -126,11 +171,11 @@ for select to authenticated using (user_id = (select auth.uid()));
 do $$
 declare t text;
 begin
-  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs'] loop
+  foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs','hub_project_milestones','hub_roadmap_progress','hub_notifications','hub_time_entries'] loop
     execute format('drop policy if exists "Hub admins full access" on public.%I', t);
     execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
   end loop;
-end $;
+end $$;
 
 -- Activity history is intentionally append-only from trusted server code.
 -- Admin browsers may read it, but cannot rewrite or erase the audit trail.
@@ -141,7 +186,8 @@ for select to authenticated using (public.is_hub_admin());
 
 grant select on public.hub_admins, public.hub_activity_logs to authenticated;
 grant select, insert, update, delete on public.hub_projects, public.hub_tasks, public.hub_clients,
-  public.hub_products, public.hub_assets, public.hub_test_runs to authenticated;
+  public.hub_products, public.hub_assets, public.hub_test_runs, public.hub_project_milestones,
+  public.hub_roadmap_progress, public.hub_notifications, public.hub_time_entries to authenticated;
 revoke insert, update, delete on public.hub_activity_logs from anon, authenticated;
 revoke all on public.hub_activity_logs_id_seq from anon, authenticated;
 
