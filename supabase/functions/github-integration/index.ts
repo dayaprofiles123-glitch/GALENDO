@@ -132,12 +132,12 @@ Deno.serve(async (req: Request) => {
       return json({ error: "GitHub App is not configured on the server." }, 503, corsOrigin);
     }
 
-    let body: { action?: unknown; repository?: unknown; limit?: unknown };
+    let body: { action?: unknown; repository?: unknown; path?: unknown; limit?: unknown };
     try { body = await req.json(); }
     catch { return json({ error: "Request body must be valid JSON." }, 400, corsOrigin); }
 
     const action = body.action;
-    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs"]);
+    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents"]);
     if (typeof action !== "string" || !allowedActions.has(action)) {
       return json({ error: "Unsupported read-only GitHub action." }, 400, corsOrigin);
     }
@@ -165,6 +165,29 @@ Deno.serve(async (req: Request) => {
     }
     const safeRepo = repository.split("/").map(encodeURIComponent).join("/");
     const limit = Number.isInteger(body.limit) ? Math.min(30, Math.max(1, Number(body.limit))) : 15;
+
+    if (action === "file_contents") {
+      const filePath = typeof body.path === "string" ? body.path.trim() : "";
+      const segments = filePath.split("/");
+      if (!filePath || filePath.length > 500 || filePath.includes("\\\\") ||
+          segments.some((part) => !part || part === "." || part === "..")) {
+        return json({ error: "Enter a safe repository-relative file path." }, 400, corsOrigin);
+      }
+      const safePath = segments.map(encodeURIComponent).join("/");
+      const file = await githubRequest("/repos/" + safeRepo + "/contents/" + safePath, token);
+      if (file.type !== "file" || file.encoding !== "base64" || Number(file.size) > 150000) {
+        return json({ error: "Only text files up to 150 KB are supported in the code viewer." }, 413, corsOrigin);
+      }
+      const encoded = String(file.content || "").replace(/\\s/g, "");
+      const binary = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const content = new TextDecoder("utf-8", { fatal: false }).decode(binary);
+      return json({
+        file: {
+          path: file.path, name: file.name, sha: file.sha,
+          size: file.size, html_url: file.html_url, content
+        }
+      }, 200, corsOrigin);
+    }
 
     if (action === "branches") {
       const result = await githubRequest("/repos/" + safeRepo + "/branches?per_page=" + limit, token);
