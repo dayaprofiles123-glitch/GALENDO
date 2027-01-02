@@ -53,6 +53,13 @@ create table if not exists public.hub_projects (
   updated_at timestamptz not null default now()
 );
 
+alter table public.hub_projects
+  add column if not exists app_version text not null default '0.1.0',
+  add column if not exists build_number integer not null default 1 check (build_number >= 1),
+  add column if not exists release_status text not null default 'development' check (release_status in ('development','internal_testing','beta','submitted','released','rejected')),
+  add column if not exists repository_url text not null default '',
+  add column if not exists deployment_url text not null default '';
+
 create table if not exists public.hub_tasks (
   id uuid primary key default gen_random_uuid(),
   project_id uuid references public.hub_projects(id) on delete cascade,
