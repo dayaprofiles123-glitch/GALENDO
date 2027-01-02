@@ -13,7 +13,7 @@ The Hub frontend and backend scaffolding include:
 - Quality Lab with bug reports, severity/status tracking, edit/resolve/delete and test-run history.
 - Manual release-readiness checklist; this is not an automated browser or security scanner.
 - Roadmap progress, notifications, development time entries, CSV export and dashboard audit-log views.
-- Private asset upload/list/open/delete code paths, with a 10 MB client-side size cap and restricted file-type list.
+- Private asset upload/list/open/delete code paths, with a 10 MB size cap, a restricted file-type list that excludes active SVG files, and a cleanup attempt if metadata creation fails after upload.
 - Admin authentication gate, TOTP MFA setup, password reset/change controls, read-only backend readiness diagnostics and MFA-gated protected data policies.
 - JSON exports and a browser-local preview/cache mode.
 - AI Assistant interface and server-side provider adapters for OpenAI and Anthropic. API credentials are server-side only.
