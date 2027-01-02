@@ -154,19 +154,26 @@ security definer
 set search_path = ''
 as $
 begin
-  if old.role = 'owner'
-     and (tg_op = 'DELETE' or new.role <> 'owner')
-     and exists (
-       select 1 from public.platform_workspaces w where w.id = old.workspace_id
-     )
-     and not exists (
-       select 1
-       from public.platform_workspace_members m
-       where m.workspace_id = old.workspace_id
-         and m.user_id <> old.user_id
-         and m.role = 'owner'
-     ) then
-    raise exception 'A workspace must keep at least one owner.';
+  if old.role = 'owner' then
+    if tg_op = 'DELETE' then
+      if exists (select 1 from public.platform_workspaces w where w.id = old.workspace_id)
+         and not exists (
+           select 1 from public.platform_workspace_members m
+           where m.workspace_id = old.workspace_id
+             and m.user_id <> old.user_id and m.role = 'owner'
+         ) then
+        raise exception 'A workspace must keep at least one owner.';
+      end if;
+    elsif new.role <> 'owner' then
+      if exists (select 1 from public.platform_workspaces w where w.id = old.workspace_id)
+         and not exists (
+           select 1 from public.platform_workspace_members m
+           where m.workspace_id = old.workspace_id
+             and m.user_id <> old.user_id and m.role = 'owner'
+         ) then
+        raise exception 'A workspace must keep at least one owner.';
+      end if;
+    end if;
   end if;
   if tg_op = 'DELETE' then
     return old;
