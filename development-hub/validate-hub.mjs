@@ -7,6 +7,7 @@ const config = readFileSync("development-hub/supabase-config.js", "utf8");
 const migration = readFileSync("supabase/migrations/20270101010100_galendo_hub_schema.sql", "utf8");
 const edge = readFileSync("supabase/functions/ai-assistant/index.ts", "utf8");
 const githubEdge = readFileSync("supabase/functions/github-integration/index.ts", "utf8");
+const doc = readFileSync("development-hub/SUPABASE-SETUP.md", "utf8");
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
