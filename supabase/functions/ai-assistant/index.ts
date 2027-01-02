@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) return json({ error: "Sign in required." }, 401, corsOrigin);
 
-    const { data: isAdmin, error: adminError } = await supabase.rpc("is_hub_admin");
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_hub_admin_mfa");
     if (adminError || isAdmin !== true) return json({ error: "Admin access required." }, 403, corsOrigin);
 
     if (!providerUrl || !providerKey || !model) {
