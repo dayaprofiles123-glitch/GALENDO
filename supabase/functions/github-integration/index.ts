@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
     catch { return json({ error: "Request body must be valid JSON." }, 400, corsOrigin); }
 
     const action = body.action;
-    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests", "create_branch", "create_pull_request"]);
+    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests", "create_branch", "create_pull_request", "create_issue"]);
     if (typeof action !== "string" || !allowedActions.has(action)) {
       return json({ error: "Unsupported read-only GitHub action." }, 400, corsOrigin);
     }
@@ -183,6 +183,21 @@ Deno.serve(async (req: Request) => {
         ref: "refs/heads/" + branchName, sha: source.commit.sha,
       });
       return json({ branch: { name: branchName, sha: created.object?.sha || source.commit.sha, html_url: "https://github.com/" + repository + "/tree/" + branchName } }, 201, corsOrigin);
+    }
+
+    if (action === "create_issue") {
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const issueBody = typeof body.body === "string" ? body.body : "";
+      if (!title || title.length > 180 || issueBody.length > 5000) {
+        return json({ error: "Provide an issue title and a description under 5,000 characters." }, 400, corsOrigin);
+      }
+      const created = await githubRequest("/repos/" + safeRepo + "/issues", token, "POST", {
+        title, body: issueBody,
+      });
+      return json({ issue: {
+        number: created.number, title: created.title, state: created.state,
+        html_url: created.html_url,
+      } }, 201, corsOrigin);
     }
 
     if (action === "create_pull_request") {
