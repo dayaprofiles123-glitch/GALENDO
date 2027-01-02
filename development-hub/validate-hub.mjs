@@ -37,6 +37,16 @@ check(/data-page="tasks"/.test(html) && /id="hubTaskList"/.test(html), "Task Man
 check(/data-task-edit/.test(html), "Task editing controls are missing.");
 check(/data-product-edit/.test(html), "Product editing controls are missing.");
 check(/data-client-edit/.test(html), "Client editing controls are missing.");
+check(/id="bugList"/.test(html) && /id="saveBug"/.test(html), "Quality Lab bug tracker controls are missing.");
+check(/data-bug-status/.test(html) && /data-bug-edit/.test(html) && /data-bug-delete/.test(html), "Bug tracker status/edit/delete actions are missing.");
+check(/hub_bugs/.test(migration) && /alter table public\.hub_bugs enable row level security/i.test(migration), "Secure bug tracker database table is missing.");
+check(/bugs: "hub_bugs"/.test(api) && /loadCloudBugs/.test(html), "Bug tracker cloud adapter or loader is missing.");
+check(/clientProjectInput/.test(html) && /clientNotesInput/.test(html) && /project_id/.test(html), "Project-linked client requirements fields are missing.");
+check(/add column if not exists project_id uuid references public\.hub_projects/i.test(migration), "Client-to-project database link is missing.");
+check(/id="taskSearch"/.test(html) && /id="taskStatusFilter"/.test(html) && /id="taskPriorityFilter"/.test(html), "Task filters are missing.");
+check(/Tasks Due Soon/.test(html) && /Upcoming task deadlines/.test(html), "Dashboard deadline overview is missing.");
+check(/bugs:\[\]/.test(html), "Demo reset does not clear bug records.");
+
 check(/id="testRunList"/.test(html) && /create\('tests'/.test(html), "Test run history is not wired.");
 check(/id="saveTimeEntry"/.test(html) && /create\('timeEntries'/.test(html), "Time tracking is not wired.");
 check(/loadCloudRoadmap/.test(html) && /saveRoadmapItem/.test(html), "Cloud roadmap sync is missing.");
