@@ -66,6 +66,10 @@ check(/projectBuild/.test(html) && /build_number/.test(migration), "App build tr
 check(/projectRelease/.test(html) && /release_status/.test(migration), "App release tracking is missing.");
 check(/projectRepository/.test(html) && /repository_url/.test(migration), "Project repository URL tracking is missing.");
 check(/projectDeployment/.test(html) && /deployment_url/.test(migration), "Project deployment URL tracking is missing.");
+check(/id="exportTimeReport"/.test(html) && /galendo-development-time-report\.csv/.test(html), "Analytics CSV export is missing.");
+check(/cloudRecords/.test(html) && /api\.list\(kind/.test(html), "Connected-cloud manual backup export is missing.");
+check(/auditLogs: "hub_activity_logs"/.test(api) && /loadCloudAuditLogs/.test(html), "Dashboard audit log integration is missing.");
+
 check(/id="timeEntryList"/.test(html) && /create\('timeEntries'/.test(html), "Time entry history is missing.");
 check(/data-notification-read/.test(html) && /create\('notifications'/.test(html), "Notification create/read controls are missing.");
 check(/Array\.isArray\(saved\.notifications\)/.test(html) && /Array\.isArray\(saved\.timeEntries\)/.test(html), "Local reminder or time-entry persistence is missing.");
