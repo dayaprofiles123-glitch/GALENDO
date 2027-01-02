@@ -28,6 +28,12 @@ check(/Hub admins read activity logs/.test(migration), "Audit log read-only poli
 check(/revoke insert, update, delete on public\.hub_activity_logs from anon, authenticated/i.test(migration), "Authenticated browser roles can modify audit logs.");
 check(/Array\.isArray\(saved\.clients\)/.test(html), "Local demo client records are not restored from browser storage.");
 check(/id="clientSearch"/.test(html) && /data-client-delete/.test(html), "Client directory search or delete controls are missing.");
+check(/data-page="tasks"/.test(html) && /id="hubTaskList"/.test(html), "Task Manager navigation or list is missing.");
+check(/create\('projects'/.test(html) && /update\('projects'/.test(html) && /remove\('projects'/.test(html), "Project cloud CRUD is not wired.");
+check(/create\('clients'/.test(html) && /remove\('clients'/.test(html), "Client cloud create/delete is not wired.");
+check(/create\('products'/.test(html) && /remove\('products'/.test(html), "Product cloud create/delete is not wired.");
+check(/create\('tasks'/.test(html) && /update\('tasks'/.test(html) && /remove\('tasks'/.test(html), "Task cloud CRUD is not wired.");
+check(/loadCloudProjects/.test(html) && /loadCloudClients/.test(html) && /loadCloudProducts/.test(html) && /loadCloudTasks/.test(html), "Cloud module loaders are missing.");
 
 const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
 check(inlineScripts.length > 0, "No inline application scripts were found.");
