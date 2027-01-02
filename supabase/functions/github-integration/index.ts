@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
     catch { return json({ error: "Request body must be valid JSON." }, 400, corsOrigin); }
 
     const action = body.action;
-    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents"]);
+    const allowedActions = new Set(["repositories", "branches", "commits", "workflow_runs", "file_contents", "issues", "pull_requests"]);
     if (typeof action !== "string" || !allowedActions.has(action)) {
       return json({ error: "Unsupported read-only GitHub action." }, 400, corsOrigin);
     }
@@ -200,6 +200,22 @@ Deno.serve(async (req: Request) => {
       return json({ commits: result.map((c: any) => ({
         sha: c.sha, message: c.commit?.message || "", author: c.commit?.author?.name || "",
         date: c.commit?.author?.date || "", html_url: c.html_url,
+      })) }, 200, corsOrigin);
+    }
+    if (action === "issues") {
+      const result = await githubRequest("/repos/" + safeRepo + "/issues?state=all&per_page=" + limit, token);
+      return json({ issues: result.filter((item: any) => !item.pull_request).map((item: any) => ({
+        number: item.number, title: item.title, state: item.state,
+        created_at: item.created_at, html_url: item.html_url,
+        labels: (item.labels || []).map((label: any) => label.name).slice(0, 10),
+      })) }, 200, corsOrigin);
+    }
+    if (action === "pull_requests") {
+      const result = await githubRequest("/repos/" + safeRepo + "/pulls?state=all&per_page=" + limit, token);
+      return json({ pull_requests: result.map((item: any) => ({
+        number: item.number, title: item.title, state: item.state,
+        draft: Boolean(item.draft), created_at: item.created_at,
+        html_url: item.html_url, head: item.head?.ref || "", base: item.base?.ref || "",
       })) }, 200, corsOrigin);
     }
     const result = await githubRequest("/repos/" + safeRepo + "/actions/runs?per_page=" + limit, token);
