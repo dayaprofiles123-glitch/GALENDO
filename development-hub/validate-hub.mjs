@@ -8,6 +8,7 @@ const migration = readFileSync("supabase/migrations/20270101010100_galendo_hub_s
 const edge = readFileSync("supabase/functions/ai-assistant/index.ts", "utf8");
 const githubEdge = readFileSync("supabase/functions/github-integration/index.ts", "utf8");
 const doc = readFileSync("development-hub/SUPABASE-SETUP.md", "utf8");
+const ghDoc = readFileSync("development-hub/GITHUB-APP-SETUP.md", "utf8");
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
@@ -90,6 +91,8 @@ check(/workflow_runs/.test(githubEdge) && /branches/.test(githubEdge) && /commit
 check(/action === "issues"/.test(githubEdge) && /action === "pull_requests"/.test(githubEdge) && /value="issues"/.test(html) && /value="pull_requests"/.test(html), "GitHub issues or pull request read-only integration is missing.");
 check(/action === "create_branch"/.test(githubEdge) && /action === "create_pull_request"/.test(githubEdge) && /githubWrite/.test(api), "GitHub branch or pull request write action is missing.");
 check(/action === "create_issue"/.test(githubEdge) && /value="create_issue"/.test(html) && /githubIssueFields/.test(html), "GitHub issue creation controls are missing.");
+check(/is_hub_admin_mfa\(\)/.test(ghDoc) && /Read and write/.test(ghDoc), "GitHub App permissions or MFA requirements are not documented.");
+check(/legally authorized adult/.test(doc) && /Reddit Data API Terms/.test(doc), "Reddit legal eligibility and migration blockers are not documented.");
 check(/window\.confirm\(confirmation/.test(html) && /githubBranchFields/.test(html) && /githubPrFields/.test(html), "GitHub write actions lack explicit confirmation or input controls.");
 check(/is_hub_admin_mfa/.test(githubEdge), "GitHub integration is missing MFA admin authorization.");
 check(/file_contents/.test(githubEdge) && /150000/.test(githubEdge), "GitHub read-only text code viewer is missing or lacks size limit.");
