@@ -41,6 +41,7 @@ create table if not exists public.hub_tasks (
   title text not null check (char_length(title) between 1 and 180),
   description text not null default '',
   status text not null default 'todo' check (status in ('todo','doing','blocked','done')),
+  priority text not null default 'medium' check (priority in ('low','medium','high','urgent')),
   due_date date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
