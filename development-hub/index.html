@@ -466,9 +466,21 @@ function makeBrief(){
  const out=$('#briefOutput');out.classList.remove('hidden');out.innerHTML='<h3>Draft project brief</h3><pre>'+esc(text)+'</pre><button class="secondary" id="copyBrief">Copy brief</button>';
  $('#copyBrief').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Project brief copied.');}catch(e){toast('Clipboard access unavailable. Select and copy the brief text.');}};
 }
-function exportData(){
- const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),workspace:state},null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='galendo-hub-project-data.json';a.click();URL.revokeObjectURL(url);toast('Project data export prepared.');
+async function exportData(){
+ try{
+  const payload={exportedAt:new Date().toISOString(),mode:state.backendMode?'connected-admin':'local-preview',workspace:state};
+  if(state.backendMode){
+   if(!confirm('Download a manual backup of connected Hub records to this device? It can include client names, project notes and activity summaries. Use a trusted device.'))return;
+   const api=window.GALENDO_HUB_API;
+   const kinds=['projects','tasks','clients','products','assets','tests','bugs','milestones','roadmap','notifications','timeEntries','auditLogs'];
+   const rows=await Promise.all(kinds.map(async kind=>[kind,await api.list(kind,{limit:200})]));
+   payload.cloudRecords=Object.fromEntries(rows);
+  }
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='galendo-hub-manual-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Manual workspace backup exported.');
+ }catch(error){toast('Workspace export failed: '+(error.message||'Check storage and admin access.'));}
 }
 function resetData(){if(!confirm('Reset this browser prototype to its original sample projects? Your locally added projects and checklist progress will be cleared.'))return;state={projects:seedProjects.map(p=>({...p})),activities:[{text:'Sample workspace data restored',when:new Date().toISOString()}],clients:[],tasks:[],products:[],milestones:[],timeEntries:[],notifications:[],bugs:[],checks:{},roadmapDone:{},theme:state.theme};persist();render();toast('Sample data restored.');}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)go(b.dataset.page);});
