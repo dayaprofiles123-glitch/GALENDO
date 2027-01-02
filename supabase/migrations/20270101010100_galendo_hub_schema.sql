@@ -76,10 +76,14 @@ create table if not exists public.hub_clients (
   id uuid primary key default gen_random_uuid(),
   display_name text not null check (char_length(display_name) between 1 and 120),
   organization text not null default '',
+  project_id uuid references public.hub_projects(id) on delete set null,
   notes text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.hub_clients
+  add column if not exists project_id uuid references public.hub_projects(id) on delete set null;
 
 create table if not exists public.hub_products (
   id uuid primary key default gen_random_uuid(),
