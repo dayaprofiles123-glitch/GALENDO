@@ -5,6 +5,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 ## Included
 - Admin-only database tables with Row Level Security (RLS).
 - Admin identity check through `public.is_hub_admin()` and a separate `public.is_hub_admin_mfa()` helper for protected operations. All private Hub data tables and private Storage require an authenticated AAL2 session.
+- Server-side AI usage ledger with an atomic daily limit of 30 requests and 100,000 input characters per approved admin.
 - Workflow tables for projects, tasks, products, clients, bug reports, test runs, milestones, roadmap progress, notifications and time entries. Client records can be linked to a project and store project-scope notes.
 - Project records include target dates, priorities, app/web-app versions, build numbers, release stages and repository/deployment URLs.
 - Private Storage bucket `galendo-hub-private`.
@@ -20,8 +21,8 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 4. Copy that account's Auth UID and run the bootstrap INSERT shown at the bottom of the migration.
 5. Copy the project URL and publishable/anon key into `development-hub/supabase-config.js`. The browser key is public by design; RLS is mandatory. Never use the service_role key in browser code.
 6. Deploy `supabase/functions/ai-assistant/index.ts` as an Edge Function with JWT verification enabled.
-7. Configure AI Edge Function secrets: `AI_PROVIDER` (`openai` or `anthropic`), `AI_PROVIDER_API_KEY`, and `AI_MODEL`. Use a model available to the selected provider. These values must remain server-side. An API account may incur usage charges; have a parent/guardian review provider terms, limits and billing before enabling it.
-8. Follow `development-hub/GITHUB-APP-SETUP.md` to configure a least-privilege GitHub App, deploy `supabase/functions/github-integration/index.ts`, and set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, and the exact `HUB_APP_ORIGIN` on the server.
+7. Configure AI Edge Function secrets: `HUB_APP_ORIGIN` (exact Hub origin), `AI_PROVIDER` (`openai` or `anthropic`), `AI_PROVIDER_API_KEY`, and `AI_MODEL`. Use a model available to the selected provider. These values must remain server-side. An API account may incur usage charges; have a parent/guardian review provider terms, limits and billing before enabling it.
+8. Configure the same exact `HUB_APP_ORIGIN` secret for both Edge Functions. Follow `development-hub/GITHUB-APP-SETUP.md` to configure a least-privilege GitHub App, deploy `supabase/functions/github-integration/index.ts`, and set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, and the exact `HUB_APP_ORIGIN` on the server.
 9. Sign in, configure TOTP MFA from the Hub Preferences page, and verify account security.
 10. Only after the admin login, RLS, MFA and storage checks pass should real client data be entered.
 
@@ -35,7 +36,11 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - MFA enrollment requires a compatible authenticator app and a live Supabase admin session. Once enrolled, protected data and Edge Functions require a verified AAL2 session.
 - App Store / Play Store publishing is not automated by the Hub; release status is tracked only.
 - Bug reports are stored in `hub_bugs` with severity, reproduction steps, status and project link.
-- The browser config may use a Supabase publishable key (preferred) or legacy anon key. The AI and GitHub Edge Functions prefer `SUPABASE_PUBLISHABLE_KEYS` (the `default` key) and fall back to the legacy `SUPABASE_ANON_KEY`. Do not put a Supabase secret/service-role key in browser files.
+- The AI endpoint enforces a server-side daily quota of 30 requests and 100,000 input characters per admin; apply the updated migration before enabling AI.
+
+Both Edge Functions reject requests unless `HUB_APP_ORIGIN` exactly matches the browser Origin. Configure it for both functions before deployment.
+
+The browser config may use a Supabase publishable key (preferred) or legacy anon key. The AI and GitHub Edge Functions prefer `SUPABASE_PUBLISHABLE_KEYS` (the `default` key) and fall back to the legacy `SUPABASE_ANON_KEY`. Do not put a Supabase secret/service-role key in browser files.
 
 This setup is a starting implementation, not a completed security audit or production launch.
 
