@@ -152,7 +152,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if old.role = 'owner' then
     if tg_op = 'DELETE' then
@@ -180,7 +180,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists platform_keep_workspace_owner on public.platform_workspace_members;
 create trigger platform_keep_workspace_owner
