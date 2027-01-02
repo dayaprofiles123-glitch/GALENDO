@@ -39,6 +39,7 @@ check(!/image\/svg\+xml/.test(api), "Active SVG uploads should not be allowed in
 check(/Hub admins read activity logs/.test(migration), "Audit log read-only policy is missing.");
 check(/revoke insert, update, delete on public\.hub_activity_logs from anon, authenticated/i.test(migration), "Authenticated browser roles can modify audit logs.");
 check(/Array\.isArray\(saved\.clients\)/.test(html), "Local demo client records are not restored from browser storage.");
+check(/if\(state\.backendMode\)/.test(html) && /cloudCacheCleared:true/.test(html) && /localStorage\.setItem\(STORE,JSON\.stringify\(safeState\)\)/.test(html), "Cloud-mode persistence may cache private cloud records in browser localStorage.");
 check(/id="clientSearch"/.test(html) && /data-client-delete/.test(html), "Client directory search or delete controls are missing.");
 check(/data-page="tasks"/.test(html) && /id="hubTaskList"/.test(html), "Task Manager navigation or list is missing.");
 check(/data-task-edit/.test(html), "Task editing controls are missing.");
