@@ -4,7 +4,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 
 ## Included
 - Admin-only database tables with Row Level Security (RLS).
-- Admin membership check through `public.is_hub_admin()`.
+- Admin identity check through `public.is_hub_admin()` and a separate `public.is_hub_admin_mfa()` helper for protected operations. All private Hub data tables and private Storage require an authenticated AAL2 session.
 - Workflow tables for projects, tasks, products, clients, test runs, milestones, roadmap progress, notifications and time entries.
 - Private Storage bucket `galendo-hub-private`.
 - AI Edge Function that verifies the signed-in user and admin membership before calling an OpenAI-compatible provider.
@@ -35,4 +35,4 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - This setup is a starting implementation, not a completed security audit or production launch.
 
 ## Local preview
-Open `development-hub/index.html`. If Supabase config is blank, the app stays in clearly labelled preview mode. Once URL and anon key are configured, the login gate is enforced and only approved Hub admins can enter.
+Open `development-hub/index.html`. If Supabase config is blank, the app stays in clearly labelled preview mode. Once URL and anon key are configured, only approved Hub admins can enter. Once an authenticator factor is enrolled, the sign-in gate asks for a current TOTP code; database RLS and Edge Functions independently require AAL2 for protected operations.
