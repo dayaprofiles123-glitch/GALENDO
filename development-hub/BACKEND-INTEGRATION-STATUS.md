@@ -16,7 +16,7 @@ The Hub frontend and backend scaffolding include:
 - Private asset upload/list/open/delete code paths, with a 10 MB size cap, a restricted file-type list that excludes active SVG files, and a cleanup attempt if metadata creation fails after upload.
 - Admin authentication gate, TOTP MFA setup, password reset/change controls, read-only backend readiness diagnostics and MFA-gated protected data policies.
 - JSON exports and a browser-local preview mode. Once cloud mode is active, localStorage is scrubbed to UI preferences and demo-checklist state only; private cloud records are not cached there.
-- AI Assistant interface and server-side provider adapters for OpenAI and Anthropic. API credentials are server-side only.
+- AI Assistant interface and server-side provider adapters for OpenAI and Anthropic, with an atomic database-backed daily quota of 30 requests or 100,000 input characters per admin. API credentials are server-side only.
 - GitHub App read views (repositories, branches, commits, workflow runs, issues, PRs and text-file browsing) plus confirmed, MFA-protected branch creation, issue creation and PR creation.
 
 ## What the automated check proves
@@ -25,7 +25,7 @@ The GitHub Actions workflow runs static validation of the HTML/JavaScript syntax
 
 ## Not live-connected or not fully verified
 
-- No Supabase project has been configured in the browser config and no remote migration/Edge Function deployment has been verified.
+- No Supabase project has been configured in the browser config and no remote migration/Edge Function deployment has been verified. Apply the updated migration to create the AI quota ledger before AI requests can run.
 - Cloud CRUD code paths exist. The Preferences page now includes a read-only backend check for the signed-in admin, MFA state, required database tables and private file storage. End-to-end write/persistence, Row Level Security and backup/restore still need tests against a real Supabase project.
 - OpenAI and Anthropic adapters are implemented, but no provider credentials/model have been configured or tested. Usage may incur provider charges.
 - GitHub App code is implemented, but the App installation, its permissions and server secrets have not been configured or exercised end-to-end.
@@ -39,7 +39,7 @@ The GitHub Actions workflow runs static validation of the HTML/JavaScript syntax
 1. An adult/guardian who is authorized to manage the project reviews Supabase, GitHub, AI provider costs and relevant service terms.
 2. Create/configure the Supabase project; run the SQL migration; create the intended admin Auth account; add its UID to `hub_admins`.
 3. Configure only the browser-safe Supabase project URL and publishable/anon key in `supabase-config.js`.
-4. Deploy the AI and GitHub Edge Functions with the required JWT settings; configure provider and GitHub App secrets in Supabase's server-side secrets manager.
+4. Deploy the AI and GitHub Edge Functions with the required JWT settings; configure exact `HUB_APP_ORIGIN`, provider and GitHub App secrets in Supabase's server-side secrets manager.
 5. Enroll and verify admin TOTP MFA. Test that a non-admin and an AAL1 session cannot access protected data or Edge Function actions.
 6. Test real CRUD, storage, export, backup/restore, GitHub read/write permissions and AI provider error/timeout behavior.
 7. Run manual desktop/mobile, accessibility and performance checks, then complete an independent security review.
