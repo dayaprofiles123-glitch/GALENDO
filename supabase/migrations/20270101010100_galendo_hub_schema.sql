@@ -123,14 +123,14 @@ drop policy if exists "Admins can read own admin record" on public.hub_admins;
 create policy "Admins can read own admin record" on public.hub_admins
 for select to authenticated using (user_id = (select auth.uid()));
 
-do $
+do $$
 declare t text;
 begin
   foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs'] loop
     execute format('drop policy if exists "Hub admins full access" on public.%I', t);
     execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
   end loop;
-end $;
+end $$;;
 
 -- Activity history is intentionally append-only from trusted server code.
 -- Admin browsers may read it, but cannot rewrite or erase the audit trail.
