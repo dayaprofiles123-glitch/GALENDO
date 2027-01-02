@@ -84,6 +84,8 @@ check(/id="timeEntryList"/.test(html) && /create\('timeEntries'/.test(html), "Ti
 check(/data-notification-read/.test(html) && /create\('notifications'/.test(html), "Notification create/read controls are missing.");
 check(/Array\.isArray\(saved\.notifications\)/.test(html) && /Array\.isArray\(saved\.timeEntries\)/.test(html), "Local reminder or time-entry persistence is missing.");
 check(/listMfaFactors/.test(api) && /verifyMfaFactor/.test(api) && /id="enrollMfa"/.test(html), "Admin MFA controls are missing.");
+check(/checkReadiness/.test(api) && /id="runBackendCheck"/.test(html) && /id="backendCheckResults"/.test(html), "Read-only backend readiness diagnostics are missing.");
+check(/hub_activity_logs/.test(api) && /galendo-hub-private/.test(api), "Backend readiness diagnostics do not cover audit data and private storage.");
 check(/changePassword/.test(api) && /id="changeAdminPassword"/.test(html), "Admin password update control is missing.");
 check(/githubRead/.test(api) && /id="githubAction"/.test(html), "GitHub read-only connection UI is missing.");
 check(/auth\.getUser\(\)/.test(githubEdge) && /is_hub_admin/.test(githubEdge), "GitHub Edge Function does not enforce admin authorization.");
