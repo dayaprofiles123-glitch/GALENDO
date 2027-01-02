@@ -174,6 +174,44 @@ create table if not exists public.hub_activity_logs (
   created_at timestamptz not null default now()
 );
 
+create or replace function public.log_hub_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+begin
+  insert into public.hub_activity_logs (event_type, summary, actor_id)
+  values (
+    lower(tg_table_name || '.' || tg_op),
+    'Record ' || lower(tg_op) || ' in ' || tg_table_name,
+    auth.uid()
+  );
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.log_hub_activity() from public;
+
+do $
+declare t text;
+begin
+  foreach t in array array[
+    'hub_projects','hub_tasks','hub_clients','hub_products','hub_assets',
+    'hub_test_runs','hub_project_milestones','hub_bugs',
+    'hub_roadmap_progress','hub_notifications','hub_time_entries'
+  ] loop
+    execute format('drop trigger if exists hub_audit_activity on public.%I', t);
+    execute format(
+      'create trigger hub_audit_activity after insert or update or delete on public.%I for each row execute function public.log_hub_activity()',
+      t
+    );
+  end loop;
+end $;
+
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql
 set search_path = public
