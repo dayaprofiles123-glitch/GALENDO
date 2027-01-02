@@ -81,15 +81,25 @@
       return result.reply;
     },
     uploadPrivateFile: async (file, projectId) => {
+      if (!file || typeof file.size !== "number" || file.size < 1) throw new Error("Choose a non-empty file.");
+      if (file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller.");
+      const allowedTypes = new Set([
+        "application/pdf", "text/plain", "text/markdown", "text/csv",
+        "image/png", "image/jpeg", "image/webp", "image/svg+xml",
+        "application/zip", "application/json"
+      ]);
+      const contentType = file.type || "application/octet-stream";
+      if (!allowedTypes.has(contentType)) throw new Error("This file type is not allowed.");
+      if (projectId && !/^[0-9a-f-]{36}$/i.test(projectId)) throw new Error("Project ID must be a valid project UUID.");
       const supabase = await requireAdmin();
       const safeName = String(file.name || "upload").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
       const path = (projectId || "general") + "/" + crypto.randomUUID() + "-" + safeName;
       const { error } = await supabase.storage.from("galendo-hub-private").upload(path, file, {
-        cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream"
+        cacheControl: "3600", upsert: false, contentType
       });
       if (error) throw new Error(error.message);
       return checked(await supabase.from("hub_assets").insert({
-        project_id: projectId || null, file_name: safeName, storage_path: path, content_type: file.type || null
+        project_id: projectId || null, file_name: safeName, storage_path: path, content_type: contentType
       }).select().single());
     }
   };
