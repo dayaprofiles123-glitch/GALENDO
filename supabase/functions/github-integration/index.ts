@@ -1,5 +1,20 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+function getSupabasePublishableKey(): string {
+  const legacy = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (legacy) return legacy;
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "";
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const preferred = parsed.default;
+    if (typeof preferred === "string" && preferred) return preferred;
+    const first = Object.values(parsed).find((value) => typeof value === "string" && value);
+    return typeof first === "string" ? first : "";
+  } catch {
+    return "";
+  }
+}
+
 const GH_API = "https://api.github.com";
 const GH_VERSION = "2022-11-28";
 
@@ -112,7 +127,7 @@ Deno.serve(async (req: Request) => {
   try {
     const authorization = req.headers.get("Authorization");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const anonKey = getSupabasePublishableKey();
     if (!authorization || !supabaseUrl || !anonKey) {
       return json({ error: "Admin authentication is not configured." }, 503, corsOrigin);
     }
