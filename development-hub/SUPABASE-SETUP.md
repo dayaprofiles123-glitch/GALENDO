@@ -35,7 +35,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - MFA enrollment requires a compatible authenticator app and a live Supabase admin session. Once enrolled, protected data and Edge Functions require a verified AAL2 session.
 - App Store / Play Store publishing is not automated by the Hub; release status is tracked only.
 - Bug reports are stored in `hub_bugs` with severity, reproduction steps, status and project link.
-- The browser config may use a Supabase publishable key (preferred) or legacy anon key. New Edge Function environments expose publishable/secret key collections as well as legacy aliases; this code currently expects the hosted legacy `SUPABASE_ANON_KEY` alias. Do not put a Supabase secret/service-role key in browser files.
+- The browser config may use a Supabase publishable key (preferred) or legacy anon key. The AI and GitHub Edge Functions prefer `SUPABASE_PUBLISHABLE_KEYS` (the `default` key) and fall back to the legacy `SUPABASE_ANON_KEY`. Do not put a Supabase secret/service-role key in browser files.
 
 This setup is a starting implementation, not a completed security audit or production launch.
 
