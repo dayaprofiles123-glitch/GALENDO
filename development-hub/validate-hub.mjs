@@ -13,6 +13,11 @@ const ghDoc = readFileSync("development-hub/GITHUB-APP-SETUP.md", "utf8");
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
+check(/id="menuToggle"/.test(html) && /function closeMobileNavigation\(\)/.test(html), "Accessible hamburger navigation controls are missing.");
+check(/id="navBackdrop"/.test(html) && /\$\('#navBackdrop'\)\.onclick=closeMobileNavigation/.test(html), "Mobile navigation backdrop does not close the sidebar.");
+check(/overflow-y:auto/.test(html) && /overscroll-behavior-y:contain/.test(html), "Sidebar scrolling support is missing.");
+check(/document\.addEventListener\('keydown',[\s\S]*?closeMobileNavigation\(\)/.test(html), "Escape key does not close mobile navigation.");
+check(/setAttribute\('aria-expanded',String\(opened\)\)/.test(html), "Hamburger menu expanded state is not announced accessibly.");
 check(/<!doctype html>/i.test(html), "Hub HTML document is missing its doctype.");
 check(html.includes('src="./supabase-config.js"'), "Supabase browser config is not loaded.");
 check(html.includes('src="./hub-api.js"'), "Hub backend adapter is not loaded.");
