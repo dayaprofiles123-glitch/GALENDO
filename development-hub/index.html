@@ -114,6 +114,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <label for="hubAuthEmail">Admin email</label><input id="hubAuthEmail" type="email" autocomplete="username" required>
   <label for="hubAuthPassword">Password</label><input id="hubAuthPassword" type="password" autocomplete="current-password" required>
   <button type="submit" id="hubAuthSubmit">Sign in securely</button>
+  <div id="hubMfaChallenge" hidden><p>Two-factor verification is required for this admin account.</p><label for="hubMfaCode">Authenticator code</label><input id="hubMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button type="button" id="hubMfaVerify">Verify authenticator code</button></div>
   <div id="hubAuthMessage" aria-live="polite"></div>
  </form>
 </div>
@@ -128,6 +129,11 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
  const gate=document.getElementById('hubAuthGate');
  const form=document.getElementById('hubAuthForm');
  const msg=document.getElementById('hubAuthMessage');
+ const mfaBox=document.getElementById('hubMfaChallenge');
+ const mfaCode=document.getElementById('hubMfaCode');
+ const mfaVerify=document.getElementById('hubMfaVerify');
+ let pendingMfaChallenge=null;
+ let checkingSession=false;
  const app=document.querySelector('.app');
  if(!ready){
   document.getElementById('hubPreviewNotice').hidden=false;
@@ -137,20 +143,55 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
  if(app)app.inert=true;
  const client=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  async function checkSession(){
-  const {data,error}=await client.auth.getSession();
-  if(error||!data.session){gate.classList.add('visible');if(app)app.inert=true;return;}
-  const {data:isAdmin,error:adminError}=await client.rpc('is_hub_admin');
-  if(adminError||isAdmin!==true){
-   await client.auth.signOut();
+  if(checkingSession)return;
+  checkingSession=true;
+  try{
+   const {data,error}=await client.auth.getSession();
+   if(error||!data.session){gate.classList.add('visible');if(app)app.inert=true;if(mfaBox)mfaBox.hidden=true;pendingMfaChallenge=null;return;}
+   const {data:isAdmin,error:adminError}=await client.rpc('is_hub_admin');
+   if(adminError||isAdmin!==true){
+    await client.auth.signOut();
+    gate.classList.add('visible');if(app)app.inert=true;
+    msg.textContent='This account is not approved as a Hub administrator.';
+    return;
+   }
+   const {data:assurance,error:assuranceError}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+   if(!assuranceError&&assurance?.nextLevel==='aal2'&&assurance.currentLevel!=='aal2'){
+    const {data:factors,error:factorsError}=await client.auth.mfa.listFactors();
+    const factor=(factors?.totp||[]).find(item=>item.status==='verified');
+    if(factor&&!factorsError){
+     if(!pendingMfaChallenge||pendingMfaChallenge.factorId!==factor.id){
+      const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:factor.id});
+      if(challengeError){msg.textContent='Could not start authenticator verification. Try signing in again.';return;}
+      pendingMfaChallenge={factorId:factor.id,challengeId:challenge.id};
+     }
+     gate.classList.add('visible');if(app)app.inert=true;if(mfaBox)mfaBox.hidden=false;
+     msg.textContent='Enter the current code from your authenticator app.';
+     return;
+    }
+   }
+   if(mfaBox)mfaBox.hidden=true;
+   pendingMfaChallenge=null;
+   gate.classList.remove('visible');if(app)app.inert=false;
+   window.dispatchEvent(new Event('galendo-hub-auth-ready'));
+   let out=document.getElementById('hubSignOut');
+   if(!out){out=document.createElement('button');out.id='hubSignOut';out.type='button';out.textContent='Sign out';document.querySelector('.sidebar')?.appendChild(out);}
+   out.onclick=async()=>{await client.auth.signOut();gate.classList.add('visible');if(app)app.inert=true;};
+  }catch(error){
    gate.classList.add('visible');if(app)app.inert=true;
-   msg.textContent='This account is not approved as a Hub administrator.';
-   return;
-  }
-  gate.classList.remove('visible');if(app)app.inert=false;window.dispatchEvent(new Event('galendo-hub-auth-ready'));
-  let out=document.getElementById('hubSignOut');
-  if(!out){out=document.createElement('button');out.id='hubSignOut';out.type='button';out.textContent='Sign out';document.querySelector('.sidebar')?.appendChild(out);}
-  out.onclick=async()=>{await client.auth.signOut();gate.classList.add('visible');if(app)app.inert=true;};
+   msg.textContent=error instanceof Error?error.message:'Could not verify admin session.';
+  }finally{checkingSession=false;}
  }
+ if(mfaVerify)mfaVerify.addEventListener('click',async()=>{
+  const code=(mfaCode?.value||'').trim();
+  if(!pendingMfaChallenge||!/^\\d{6}$/.test(code)){msg.textContent='Enter the six-digit authenticator code.';return;}
+  mfaVerify.disabled=true;
+  const {error}=await client.auth.mfa.verify({factorId:pendingMfaChallenge.factorId,challengeId:pendingMfaChallenge.challengeId,code});
+  mfaVerify.disabled=false;
+  if(error){msg.textContent='Authenticator code was not accepted. Try the current code again.';return;}
+  pendingMfaChallenge=null;if(mfaCode)mfaCode.value='';
+  await checkSession();
+ });
  form.addEventListener('submit',async e=>{
   e.preventDefault();msg.textContent='Checking administrator account…';
   const {error}=await client.auth.signInWithPassword({email:document.getElementById('hubAuthEmail').value,password:document.getElementById('hubAuthPassword').value});
@@ -369,7 +410,7 @@ function bindPage(){
  const light=$('#lightBtn');if(light)light.onclick=()=>setTheme('light');
  const dark=$('#darkBtn');if(dark)dark.onclick=()=>setTheme('dark');
  const mfaStatus=$('#mfaStatus'),mfaSetup=$('#mfaSetup'),securityStatus=$('#accountSecurityStatus');
- const refreshMfa=async()=>{if(!mfaStatus)return;try{if(!window.GALENDO_HUB_API?.configured()||!state.backendMode){mfaStatus.textContent='Configure Supabase and sign in as an approved admin to manage MFA.';return;}const factors=await window.GALENDO_HUB_API.listMfaFactors();const totp=factors.totp||[];mfaStatus.textContent=totp.some(f=>f.status==='verified')?'Authenticator MFA is enabled for this admin account.':totp.length?'An authenticator factor is waiting for verification.':'Authenticator MFA is not enabled yet.';}catch(error){mfaStatus.textContent=error.message||'Could not check MFA status.';}};
+ const refreshMfa=async()=>{if(!mfaStatus)return;try{if(!window.GALENDO_HUB_API?.configured()){mfaStatus.textContent='Configure Supabase and sign in as an approved admin to manage MFA.';return;}const factors=await window.GALENDO_HUB_API.listMfaFactors();const totp=factors.totp||[];mfaStatus.textContent=totp.some(f=>f.status==='verified')?'Authenticator MFA is enabled for this admin account.':totp.length?'An authenticator factor is waiting for verification.':'Authenticator MFA is not enabled yet.';}catch(error){mfaStatus.textContent=error.message||'Could not check MFA status.';}};
  const refreshMfaButton=$('#refreshMfa');if(refreshMfaButton)refreshMfaButton.onclick=refreshMfa;
  const enrollMfaButton=$('#enrollMfa');if(enrollMfaButton)enrollMfaButton.onclick=async()=>{try{const factor=await window.GALENDO_HUB_API.enrollMfaFactor();state.pendingMfaFactorId=factor.id;mfaSetup.classList.remove('hidden');mfaSetup.innerHTML='<h3>Authenticator setup</h3><p>Scan the QR code with an authenticator app, then enter the six-digit code below. Keep the setup secret private.</p><p id="mfaSecretText" style="overflow-wrap:anywhere"></p><div id="mfaQrWrap"></div>';$('#mfaSecretText').textContent=factor.totp?.secret||'Use the authenticator setup URI supplied by Supabase.';const qr=factor.totp?.qr_code;if(typeof qr==='string'&&qr.startsWith('data:image/')){const img=document.createElement('img');img.alt='Authenticator QR code';img.src=qr;img.style.cssText='width:180px;height:180px;max-width:100%;background:white;padding:8px;border-radius:10px';$('#mfaQrWrap').append(img);}securityStatus.textContent='Scan the QR code and verify the generated code.';await refreshMfa();}catch(error){securityStatus.textContent=error.message||'Could not start MFA setup.';}};
  const verifyMfaButton=$('#verifyMfa');if(verifyMfaButton)verifyMfaButton.onclick=async()=>{const code=$('#mfaCode').value.trim();if(!state.pendingMfaFactorId||!/^\d{6}$/.test(code)){securityStatus.textContent='Start MFA setup and enter the six-digit code.';return;}try{await window.GALENDO_HUB_API.verifyMfaFactor(state.pendingMfaFactorId,code);state.pendingMfaFactorId=null;$('#mfaCode').value='';securityStatus.textContent='Authenticator MFA successfully enabled.';mfaSetup.classList.add('hidden');await refreshMfa();}catch(error){securityStatus.textContent=error.message||'MFA verification failed.';}};
