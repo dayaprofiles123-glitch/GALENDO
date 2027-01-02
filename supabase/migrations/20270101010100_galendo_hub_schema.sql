@@ -214,7 +214,7 @@ drop policy if exists "Hub admins manage private assets" on storage.objects;
 create policy "Hub admins manage private assets" on storage.objects
 for all to authenticated
 using (bucket_id = 'galendo-hub-private' and public.is_hub_admin_mfa())
-with check (bucket_id = 'galendo-hub-private' and public.is_hub_admin());
+with check (bucket_id = 'galendo-hub-private' and public.is_hub_admin_mfa());
 
 -- Bootstrap the first admin only after the user has been created in Supabase Auth.
 -- Run manually in SQL Editor, replacing the UUID with the intended admin user's Auth UID:
