@@ -22,6 +22,19 @@ $$;
 revoke all on function public.is_hub_admin() from public;
 grant execute on function public.is_hub_admin() to authenticated;
 
+create or replace function public.is_hub_admin_mfa()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $
+  select public.is_hub_admin()
+    and coalesce((select auth.jwt()->>'aal'), 'aal1') = 'aal2';
+$;
+revoke all on function public.is_hub_admin_mfa() from public;
+grant execute on function public.is_hub_admin_mfa() to authenticated;
+
 create table if not exists public.hub_projects (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 120),
@@ -174,7 +187,7 @@ declare t text;
 begin
   foreach t in array array['hub_projects','hub_tasks','hub_clients','hub_products','hub_assets','hub_test_runs','hub_project_milestones','hub_roadmap_progress','hub_notifications','hub_time_entries'] loop
     execute format('drop policy if exists "Hub admins full access" on public.%I', t);
-    execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin()) with check (public.is_hub_admin())', t);
+    execute format('create policy "Hub admins full access" on public.%I for all to authenticated using (public.is_hub_admin_mfa()) with check (public.is_hub_admin_mfa())', t);
   end loop;
 end $$;
 
@@ -183,7 +196,7 @@ end $$;
 drop policy if exists "Hub admins full access" on public.hub_activity_logs;
 drop policy if exists "Hub admins read activity logs" on public.hub_activity_logs;
 create policy "Hub admins read activity logs" on public.hub_activity_logs
-for select to authenticated using (public.is_hub_admin());
+for select to authenticated using (public.is_hub_admin_mfa());
 
 grant select on public.hub_admins, public.hub_activity_logs to authenticated;
 grant select, insert, update, delete on public.hub_projects, public.hub_tasks, public.hub_clients,
@@ -200,7 +213,7 @@ on conflict (id) do update set public = false;
 drop policy if exists "Hub admins manage private assets" on storage.objects;
 create policy "Hub admins manage private assets" on storage.objects
 for all to authenticated
-using (bucket_id = 'galendo-hub-private' and public.is_hub_admin())
+using (bucket_id = 'galendo-hub-private' and public.is_hub_admin_mfa())
 with check (bucket_id = 'galendo-hub-private' and public.is_hub_admin());
 
 -- Bootstrap the first admin only after the user has been created in Supabase Auth.
