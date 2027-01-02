@@ -8,7 +8,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 - Workflow tables for projects, tasks, products, clients, bug reports, test runs, milestones, roadmap progress, notifications and time entries. Client records can be linked to a project and store project-scope notes.
 - Project records include target dates, priorities, app/web-app versions, build numbers, release stages and repository/deployment URLs.
 - Private Storage bucket `galendo-hub-private`.
-- AI Edge Function that verifies the signed-in user and admin membership before calling an OpenAI-compatible provider.
+- AI Edge Function that verifies the signed-in user and admin MFA before calling OpenAI or Anthropic using provider-specific request formats.
 - Read-only GitHub App Edge Function for repositories, branches, commits and workflow run summaries.
 - Admin account controls for authenticator-based TOTP MFA and password changes.
 - Browser config file containing placeholders only.
@@ -20,7 +20,7 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 4. Copy that account's Auth UID and run the bootstrap INSERT shown at the bottom of the migration.
 5. Copy the project URL and publishable/anon key into `development-hub/supabase-config.js`. The browser key is public by design; RLS is mandatory. Never use the service_role key in browser code.
 6. Deploy `supabase/functions/ai-assistant/index.ts` as an Edge Function with JWT verification enabled.
-7. Configure AI Edge Function secrets: `AI_PROVIDER_URL`, `AI_PROVIDER_API_KEY`, and `AI_MODEL`. These values must remain server-side. The provider is intentionally not selected in this scaffold.
+7. Configure AI Edge Function secrets: `AI_PROVIDER` (`openai` or `anthropic`), `AI_PROVIDER_API_KEY`, and `AI_MODEL`. Use a model available to the selected provider. These values must remain server-side. An API account may incur usage charges; have a parent/guardian review provider terms, limits and billing before enabling it.
 8. Follow `development-hub/GITHUB-APP-SETUP.md` to create a read-only GitHub App, deploy `supabase/functions/github-integration/index.ts`, and set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, and the exact `HUB_APP_ORIGIN` on the server.
 9. Sign in, configure TOTP MFA from the Hub Preferences page, and verify account security.
 10. Only after the admin login, RLS, MFA and storage checks pass should real client data be entered.
@@ -28,9 +28,9 @@ This folder contains the secure backend foundation for the private Hub. The Hub 
 ## Important limitations
 - This repository's GitHub Pages site is static hosting. It cannot safely store server secrets or run the Edge Function.
 - The Edge Function must be deployed in Supabase; it is not deployed by publishing this repository.
-- GitHub access is read-only in this version. See `development-hub/GITHUB-APP-SETUP.md`; branch creation, commits and pull requests are not enabled. Never paste a personal access token into the Hub.
+- GitHub supports read views plus confirmed branch and pull-request creation when the App has the required permissions; see `development-hub/GITHUB-APP-SETUP.md`. Code commits, PR merging and workflow dispatch are not enabled. Never paste a personal access token into the Hub.
 - Cloud roadmap progress, test history, bug reports and time-entry screens require this migration to be run before they can save records. The Analytics page can export recorded work as CSV.
-- AI calls are not available until a provider endpoint/model/key is configured.
+- AI calls are not available until `AI_PROVIDER`, `AI_PROVIDER_API_KEY` and `AI_MODEL` are configured server-side. Supported providers in this version are OpenAI and Anthropic.
 - GitHub App actions are not available until the App is installed and its server-side secrets are configured.
 - MFA enrollment requires a compatible authenticator app and a live Supabase admin session. Once enrolled, protected data and Edge Functions require a verified AAL2 session.
 - App Store / Play Store publishing is not automated by the Hub; release status is tracked only.
