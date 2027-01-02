@@ -10,6 +10,8 @@ Set repository permissions to:
 - Metadata: Read-only (required by GitHub)
 - Contents: Read-only (for branch and commit lists)
 - Actions: Read-only (for workflow run status)
+- Issues: Read-only (for issue lists)
+- Pull requests: Read-only (for pull request lists)
 
 Do not grant Contents write, Actions write, Administration, or other write permissions for this first version. Install the App only on the repositories that the Hub needs to inspect.
 
@@ -30,6 +32,7 @@ Also ensure the Supabase Edge Function has its built-in `SUPABASE_URL` and `SUPA
 - List branches in one repository.
 - List recent commits in one repository.
 - List recent GitHub Actions workflow runs in one repository.
+- List repository issues and pull requests (read-only).
 
 The GitHub App installation token is generated on the server for each request and is never returned to the browser. Every request checks the user's Supabase session and `public.is_hub_admin()`.
 
