@@ -37,7 +37,7 @@ check(/id="saveTimeEntry"/.test(html) && /create\('timeEntries'/.test(html), "Ti
 check(/loadCloudRoadmap/.test(html) && /saveRoadmapItem/.test(html), "Cloud roadmap sync is missing.");
 check(/data-asset-open/.test(html) && /createSignedAssetUrl/.test(api) && /removeAsset/.test(api), "Private asset open/delete actions are missing.");
 check(/hub_roadmap_progress/.test(migration) && /hub_notifications/.test(migration) && /hub_time_entries/.test(migration), "Workflow database tables are missing.");
-check(migration.includes("end $;") && !migration.includes("end $;"), "SQL procedural block terminator is malformed.");
+check(migration.includes("end $$;") && !migration.includes("end $;"), "SQL procedural block terminator is malformed.");
 check(/create\('projects'/.test(html) && /update\('projects'/.test(html) && /remove\('projects'/.test(html), "Project cloud CRUD is not wired.");
 check(/create\('clients'/.test(html) && /remove\('clients'/.test(html), "Client cloud create/delete is not wired.");
 check(/create\('products'/.test(html) && /remove\('products'/.test(html), "Product cloud create/delete is not wired.");
